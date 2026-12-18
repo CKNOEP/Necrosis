@@ -1,6 +1,6 @@
 # Anomalies remontées sur Discord (Forever)
 
-Statut au 20/11/2026 : A1, A2 et A3 corrigés dans le code (à valider en jeu). A4 à A16 documentés, non corrigés (A11 à A15 sont à reproduire, A16 est prête à corriger).
+Statut au 24/11/2026 : A1 à A3 corrigés dans le code (à valider en jeu). A4, A5 et A17 corrigés (`v160001-fix7`), A9 corrigé en partie (menu), A13 corrigé non testé, A14 non reproduit. A6 à A8, A10 à A12, A15 et A16 non corrigés (A15 attend le texte des erreurs, A16 est prête à corriger).
 
 **Constat général** : le client Forever est un Classic Era (niveau 60, rangs Vanilla). Le port « Midnight » de `Spells-Forever.lua` avait commenté ou supprimé des sorts qui existent sur ce client. Les IDs ont été vérifiés avec `/necspells` (commande de diagnostic de `Debug-CheckSpells.lua`) et avec le tableau des sorts de Démoniste de Wowhead Forever.
 Addon : Necrosis 8.8.5, TOC `Necrosis_Camelot.toc` (Interface 16001 / Forever 160001).
@@ -77,6 +77,7 @@ Les entrées étaient commentées dans `Spells-Forever.lua` (« supprimées dans
 Gérer l'ouverture et la fermeture du menu avec un gestionnaire sécurisé (`SecureHandlerClickTemplate` / `SecureHandlerStateTemplate`) ou des attributs `_onclick` en snippet restreint. Étudier le chemin exact de l'ouverture avant de choisir.
 
 - **Priorité** : haute (bloquant en combat).
+- **Statut (24/11/2026)** : **corrigé par A17** (ouverture/fermeture par snippets sécurisés, `Attributes-Forever.lua`, `v160001-fix7`). Confirmé en jeu hors combat ; **le comportement en combat reste à valider**.
 
 ---
 
@@ -91,6 +92,7 @@ Gérer l'ouverture et la fermeture du menu avec un gestionnaire sécurisé (`Sec
 L'option n'est plus branchée sur la fermeture dans la version Forever, ou la fermeture est bloquée en combat (voir A4).
 
 - **Priorité** : moyenne. Probablement liée à A4.
+- **Statut (24/11/2026)** : **réglé par A17** (`ClosingMenu` branché sur un `SecureHandlerWrapScript`, `v160001-fix7`). Confirmé en jeu pour les menus démons, buffs et malédictions.
 
 ---
 
@@ -139,6 +141,7 @@ L'option n'est plus branchée sur la fermeture dans la version Forever, ou la fe
 - La suggestion est une fonctionnalité nouvelle, à traiter à part.
 
 - **Priorité** : haute pour la fermeture en combat, moyenne pour la dérive des cases.
+- **Statut (24/11/2026)** : point 1 (menu démons qui se ferme en combat et ne se rouvre pas) **corrigé par A17**, à valider en combat. Points 2 (cases de l'onglet Démons qui changent seules) et 3 (suggestion de démons détachables) **non traités**.
 
 ---
 
@@ -176,7 +179,9 @@ Détecter le proc par son identifiant de sort (`spellId` de la Transe de l'ombre
 ### Piste
 Vérifier les IDs avec un joueur niveau 40+, puis l'association des montures au bouton (`LeftMount`, `RightMount`). Demander au joueur ce qu'il constate exactement.
 
-- **Priorité** : moyenne. Statut : à reproduire.
+- **Cause (lecture du code, 18/12/2026)** : le clic ne passait que par `C_MountJournal.SummonByID`, alors que les destriers sont des sorts (`5784` confirmé connu en jeu au niveau 42).
+- **Correction** (sauvegardes `XML/*.bak_A11`) : attributs sécurisés (`Necrosis:MountAttribute`, `Options-Buttons-Forever.lua`), `OnClick` remplacé par `PostClick` dans `Attributes-Forever.lua`.
+- **Priorité** : moyenne. Statut : **corrigé, validé en jeu** (18/12/2026, niveau 42, Palefroi).
 
 ---
 
@@ -214,7 +219,10 @@ L'annonce est branchée sur la création au lieu de l'utilisation (ou sur les de
 ### Piste de correction
 Annoncer seulement quand la pierre est utilisée sur une cible (sorts `20762`–`20765`), et pas à la création. Contrôler `Message.lua` (`Speech_It`) et le message `SoulstoneEn`.
 
-- **Priorité** : moyenne. À reproduire en groupe.
+- **Cause confirmée (lecture du code, 24/11/2026)** : `Necrosis.IsSpellRez` (`Spells-Forever.lua`) inclut `soulstone` (le sort de **création**). `Speech_It` et `Speech_Then` (`Message.lua`) s'en servent pour déclencher l'annonce, donc la création annonce « <target> is soulstoned » avec la cible courante ou « unknown ». `IsSpellRez` sert aussi aux chronomètres (le timer de la pierre naît du sort de création) : on ne peut pas le modifier.
+- **Correction** (sauvegardes `Message.lua.bak_A13`, `Spells-Forever.lua.bak_A13`) : nouvelle `Necrosis.IsSpellRezUse` (sorts d'utilisation 20762-20765 seulement) dans `Spells-Forever.lua`, utilisée par `Message.lua` avec repli sur `IsSpellRez` si elle n'existe pas (autres versions inchangées).
+- **Statut** : corrigé dans le code, **à valider en jeu en groupe** : créer une pierre (aucune annonce), l'utiliser sur un allié (annonce avec son nom).
+- **Priorité** : moyenne.
 
 ---
 
@@ -232,7 +240,8 @@ Annoncer seulement quand la pierre est utilisée sur une cible (sorts `20762`–
 ### Piste de correction
 Après `BAG_UPDATE`, repasser le bouton en mode « objet » (`type1 = item`) quand la pierre est dans les sacs. Tester avec et sans groupe.
 
-- **Priorité** : moyenne à haute (fonction centrale du bouton). À reproduire.
+- **Priorité** : moyenne à haute (fonction centrale du bouton). 
+- **Statut (24/11/2026)** : **non reproduit** par l'auteur, qui n'a aucune difficulté. Le clic gauche utilise la pierre, le clic droit la crée : le comportement rapporté (bouton en recharge après création, clic gauche inopérant) correspond à l'usage normal (recharge de l'objet). Aucune modification de code. Piste éventuelle : clarifier l'infobulle (gauche = utiliser, droit = créer).
 
 ---
 
@@ -298,6 +307,23 @@ Trier d'abord par groupe (GUID du monstre, sinon nom), puis par temps restant. G
 - **Complément** : la reconstruction du menu (`SPELLS_CHANGED` après une invocation) cachait les enfants ; `MenuAttribute` ne cache plus qu'à la première création. Le snippet de fermeture utilise `self:GetParent()` et `SecureHandlerWrapScript` exige un `preBody` non nul sur ce client.
 - **Pièges rencontrés** : `ClosingMenu` lu `nil` au premier `MenuAttribute` (config pas encore chargée) donnait `closeAfter=0` ; le post-script de `SecureHandlerWrapScript` ne s'exécute pas sur ce client, la fermeture est donc dans le pré-script. Commande de diagnostic `/necmenu` ajoutée.
 - **Statut** : corrigé, **confirmé en jeu le 24/11/2026** (menus démons, buffs et malédictions). Combat et menu bloqué non testés.
+
+---
+
+## A18 — Espacement (padding) entre les boutons des sous-menus
+
+- **Source** : Discord, 24/11/2026, avec capture d'écran (trois menus ouverts : colonne de démons, rangées de buffs et de malédictions). Message : « Can we set the button padding for those sub menu buttons, now it looks like it is close to each other ».
+- **Nature** : demande d'amélioration, pas un bug.
+
+### Analyse du code (lecture)
+- Dans `Necrosis-Forever.lua` (`CreateMenu`, ~l. 3571, 3640, 3720), chaque bouton est ancré au précédent avec un décalage **fixe** : `direction * x * 32` et `y * 32`. L'espacement vaut donc 32 pixels, non réglable.
+- Les boutons de menu mesurent 40 pixels (`XML_retail.lua`, `SetWidth(40)`), ce qui explique qu'ils soient très serrés.
+- Les curseurs existants (`PetMenuDecalage`, `BuffMenuDecalage`, `CurseMenuDecalage`, `Options-Menus_retail.lua`) ne déplacent que le **premier** bouton par rapport au bouton de menu : ce ne sont pas des réglages d'espacement.
+
+### Piste de correction
+Ajouter un réglage d'espacement par menu (`PetMenuSpacing`, `BuffMenuSpacing`, `CurseMenuSpacing`, défaut 0) et l'ajouter au pas de 32 pixels dans les trois blocs de `CreateMenu` et dans la fonction de repositionnement (~l. 3894-3913), avec un curseur dans `Options-Menus_retail.lua` (ou `Options-Sphere-Forever.lua`) et une clé de traduction dans les 8 `Locales`.
+
+- **Priorité** : basse. Statut : prête à implémenter.
 
 ---
 

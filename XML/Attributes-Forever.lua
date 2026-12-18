@@ -442,7 +442,9 @@ function Necrosis:StoneAttribute(Steed)
 	f = _G[f]
 
 	if f then
-		f:SetScript("OnClick", NecrosisMountButton_OnClick)
+		-- A11: never replace OnClick, the secure handler casts the steed
+		f:SetScript("PostClick", NecrosisMountButton_OnClick)
+		Necrosis:MountAttribute(f)
 		f:SetScript("OnEnter", NecrosisMountButton_OnEnter)
 		f:SetScript("OnLeave", NecrosisMountButton_OnLeave)
 	end

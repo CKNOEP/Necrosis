@@ -801,18 +801,48 @@ function NecrosisInitSelectedMountButton(button, id)
 	end
 end
 
-local function SafeSummon(mountID)
-	if mountID and mountID > 0 then
-		local _, _, _, _, isUsable = C_MountJournal.GetMountInfoByID(mountID)
-		if isUsable then
-			C_MountJournal.SummonByID(mountID)
+-- A11: on Forever the warlock steeds are SPELLS (5784 / 23161), not mount journal entries.
+-- A11 : les destriers du demoniste sont des SORTS, ils passent par les attributs securises du bouton.
+local MOUNT_SLOTS = {
+	{key = "LeftMount",      prefix = "",      suffix = "1", label = "Clic gauche"},
+	{key = "RightMount",     prefix = "",      suffix = "2", label = "Clic droit"},
+	{key = "CtrlLeftMount",  prefix = "ctrl-", suffix = "1", label = "Ctrl+Gauche"},
+	{key = "CtrlRightMount", prefix = "ctrl-", suffix = "2", label = "Ctrl+Droit"},
+}
+
+local function GetJournalMount(id)
+	if not id or id == 5784 or id == 23161 then return nil end
+	if not (C_MountJournal and C_MountJournal.GetMountInfoByID) then return nil end
+	local name, _, icon, _, isUsable = C_MountJournal.GetMountInfoByID(id)
+	if name then return name, icon, isUsable end
+end
+
+-- Returns the steed spell to cast for a slot, or nil if no steed is known yet
+local function GetSteed(slot)
+	local felsteed = IsPlayerSpell(5784) and 5784
+	local dreadsteed = IsPlayerSpell(23161) and 23161
+	local wanted = NecrosisConfig[slot.key]
+	if wanted == 5784 and felsteed then return felsteed end
+	if wanted == 23161 and dreadsteed then return dreadsteed end
+	-- default: right click keeps the 60% steed, the others take the best one
+	if slot.key == "RightMount" and felsteed then return felsteed end
+	return dreadsteed or felsteed or nil
+end
+
+function Necrosis:MountAttribute(f)
+	if not f or InCombatLockdown() then return end
+	for _, slot in ipairs(MOUNT_SLOTS) do
+		local typeAttr = slot.prefix.."type"..slot.suffix
+		local macroAttr = slot.prefix.."macrotext"..slot.suffix
+		local spellID = not GetJournalMount(NecrosisConfig[slot.key]) and GetSteed(slot)
+		if spellID then
+			-- cast when on foot, dismount when already mounted
+			f:SetAttribute(macroAttr, "/cast [nomounted] "..C_Spell.GetSpellName(spellID).."\n/dismount [mounted]")
+			f:SetAttribute(typeAttr, "macro")
 		else
-			-- Fallback to random mount if not usable
-			C_MountJournal.SummonByID(0)
+			f:SetAttribute(typeAttr, nil)
+			f:SetAttribute(macroAttr, nil)
 		end
-	else
-		-- Fallback to random mount if no ID
-		C_MountJournal.SummonByID(0)
 	end
 end
 
@@ -825,51 +855,19 @@ function NecrosisMountButton_OnEnter(self)
 	GameTooltip:AddLine(Necrosis.Config.Buttons["Montures"] or "Mounts", 1, 1, 1)
 	GameTooltip:AddLine(" ")
 
-	-- Get current mounts
-	local leftMountInfo = NecrosisConfig.LeftMount and {C_MountJournal.GetMountInfoByID(NecrosisConfig.LeftMount)}
-	local rightMountInfo = NecrosisConfig.RightMount and {C_MountJournal.GetMountInfoByID(NecrosisConfig.RightMount)}
-	local ctrlLeftMountInfo = NecrosisConfig.CtrlLeftMount and {C_MountJournal.GetMountInfoByID(NecrosisConfig.CtrlLeftMount)}
-	local ctrlRightMountInfo = NecrosisConfig.CtrlRightMount and {C_MountJournal.GetMountInfoByID(NecrosisConfig.CtrlRightMount)}
-
-	local leftMount = leftMountInfo and leftMountInfo[1]
-	local leftIcon = leftMountInfo and leftMountInfo[3]
-	local rightMount = rightMountInfo and rightMountInfo[1]
-	local rightIcon = rightMountInfo and rightMountInfo[3]
-	local ctrlLeftMount = ctrlLeftMountInfo and ctrlLeftMountInfo[1]
-	local ctrlLeftIcon = ctrlLeftMountInfo and ctrlLeftMountInfo[3]
-	local ctrlRightMount = ctrlRightMountInfo and ctrlRightMountInfo[1]
-	local ctrlRightIcon = ctrlRightMountInfo and ctrlRightMountInfo[3]
-
-	-- Left click
-	if leftIcon then
-		local leftText = CreateTextureMarkup(leftIcon, 16, 16, 16, 16, 0, 1, 0, 1) .. " |cff00ff00Clic gauche:|r " .. (leftMount or "Défaut")
-		GameTooltip:AddLine(leftText, 1, 1, 1)
-	else
-		GameTooltip:AddLine("|cff00ff00Clic gauche:|r " .. (leftMount or "Défaut"), 1, 1, 1)
-	end
-
-	-- Right click
-	if rightIcon then
-		local rightText = CreateTextureMarkup(rightIcon, 16, 16, 16, 16, 0, 1, 0, 1) .. " |cff00ff00Clic droit:|r " .. (rightMount or "Défaut")
-		GameTooltip:AddLine(rightText, 1, 1, 1)
-	else
-		GameTooltip:AddLine("|cff00ff00Clic droit:|r " .. (rightMount or "Défaut"), 1, 1, 1)
-	end
-
-	-- Ctrl+Left click
-	if ctrlLeftIcon then
-		local ctrlLeftText = CreateTextureMarkup(ctrlLeftIcon, 16, 16, 16, 16, 0, 1, 0, 1) .. " |cff00ff00Ctrl+Gauche:|r " .. (ctrlLeftMount or "Défaut")
-		GameTooltip:AddLine(ctrlLeftText, 1, 1, 1)
-	else
-		GameTooltip:AddLine("|cff00ff00Ctrl+Gauche:|r " .. (ctrlLeftMount or "Défaut"), 1, 1, 1)
-	end
-
-	-- Ctrl+Right click
-	if ctrlRightIcon then
-		local ctrlRightText = CreateTextureMarkup(ctrlRightIcon, 16, 16, 16, 16, 0, 1, 0, 1) .. " |cff00ff00Ctrl+Droit:|r " .. (ctrlRightMount or "Défaut")
-		GameTooltip:AddLine(ctrlRightText, 1, 1, 1)
-	else
-		GameTooltip:AddLine("|cff00ff00Ctrl+Droit:|r " .. (ctrlRightMount or "Défaut"), 1, 1, 1)
+	for _, slot in ipairs(MOUNT_SLOTS) do
+		local name, icon = GetJournalMount(NecrosisConfig[slot.key])
+		if not name then
+			local spellID = GetSteed(slot)
+			if spellID then
+				name, icon = C_Spell.GetSpellName(spellID), C_Spell.GetSpellTexture(spellID)
+			end
+		end
+		local text = "|cff00ff00"..slot.label..":|r "..(name or "-")
+		if icon then
+			text = CreateTextureMarkup(icon, 16, 16, 16, 16, 0, 1, 0, 1).." "..text
+		end
+		GameTooltip:AddLine(text, 1, 1, 1)
 	end
 	GameTooltip:AddLine(" ")
 	GameTooltip:AddLine("|cffffaa00Clic central:|r Config + Collection", 1, 1, 1)
@@ -881,32 +879,26 @@ function NecrosisMountButton_OnLeave(self)
 	GameTooltip:Hide()
 end
 
+-- PostClick: the steed spells are already handled by the secure attributes above;
+-- here only the configuration (middle click) and the mount journal entries.
 function NecrosisMountButton_OnClick(self, button)
 	if button == "MiddleButton" then
 		-- Middle-click: Open mount configuration and collection
 		Necrosis:OpenConfigPanel()
 		Necrosis:SetPanel(3)
-		ToggleCollectionsJournal(1)
+		if ToggleCollectionsJournal then ToggleCollectionsJournal(1) end
 		return
 	end
 
-	local mountID
-
-	if IsControlKeyDown() then
-		-- Ctrl+click
-		if button == "LeftButton" then
-			mountID = NecrosisConfig.CtrlLeftMount
-		else  -- RightButton
-			mountID = NecrosisConfig.CtrlRightMount
-		end
-	else
-		-- Normal click
-		if button == "LeftButton" then
-			mountID = NecrosisConfig.LeftMount
-		else  -- RightButton
-			mountID = NecrosisConfig.RightMount
+	for _, slot in ipairs(MOUNT_SLOTS) do
+		local ctrl = slot.prefix == "ctrl-"
+		local left = slot.suffix == "1"
+		if ctrl == (IsControlKeyDown() and true or false) and left == (button == "LeftButton") then
+			local _, _, isUsable = GetJournalMount(NecrosisConfig[slot.key])
+			if isUsable then
+				C_MountJournal.SummonByID(NecrosisConfig[slot.key])
+			end
+			return
 		end
 	end
-
-	SafeSummon(mountID)
 end
