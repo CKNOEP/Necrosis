@@ -756,7 +756,7 @@ function Necrosis:Initialize_Speech()
 	-- Speech could not be done using Ace...
 	self.Speech.TP = {}
 	local lang = ""
-	lang = GetLocale()
+	lang = (NecrosisConfig and NecrosisConfig.ForceEnglish) and "enUS" or GetLocale()
 	Necrosis.Data.Lang = lang
 	if lang == "frFR" then
 		self:Localization_Speech_Fr()

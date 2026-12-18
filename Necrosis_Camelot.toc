@@ -47,6 +47,7 @@ Constants.lua
 PreLocales.lua
 
 Locales\Localization.lua
+Locales\ForceEnglish.lua
 Locales\Localization.CN.lua
 Locales\Localization.DE.lua
 Locales\Localization.ES.lua

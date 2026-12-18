@@ -134,6 +134,9 @@ _G["DEFAULT_CHAT_FRAME"]:AddMessage("WarlockItemsDone"
 	return res
 end
 
+-- Re-runnable: called again when English is forced (Locales\ForceEnglish.lua)
+local function BuildLocalizedTexts()
+
 Necrosis.HealthstoneCooldown = L["NECROSIS_LABEL"]
 --[[
 -- Resource: https://wow.tools/dbc/?dbc=globalstrings
@@ -651,3 +654,8 @@ Necrosis.AntiFear = {
 	--[[
 	--]]
 }
+
+end -- BuildLocalizedTexts
+
+BuildLocalizedTexts()
+Necrosis.BuildLocalizedTexts = BuildLocalizedTexts

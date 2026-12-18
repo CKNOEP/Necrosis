@@ -12,6 +12,7 @@
 local L = LibStub("AceLocale-3.0"):GetLocale(NECROSIS_ID, true)
 
 -- Order shared by DemonName, NameDemon and Warlock_Lists.pets (index = NecrosisConfig.PetShow index)
+local function BuildDemonNames()
 Necrosis.Translation.DemonName = {
 	[1] = L["IMP"],
 	[2] = L["VOIDWALKER"],
@@ -21,6 +22,15 @@ Necrosis.Translation.DemonName = {
 	[6] = L["INFERNAL"],
 	[7] = L["DOOMGUARD"],
 }
+end
+BuildDemonNames()
+
+-- Chain with the texts of Dialog_retail.lua (forced English)
+local buildRetailTexts = Necrosis.BuildLocalizedTexts
+Necrosis.BuildLocalizedTexts = function()
+	buildRetailTexts()
+	BuildDemonNames()
+end
 
 -- Keys of Warlock_Spell_Use (lowercase), not display names
 Necrosis.NameDemon = {
