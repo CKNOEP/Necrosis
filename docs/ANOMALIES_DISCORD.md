@@ -1,6 +1,6 @@
 # Anomalies remontées sur Discord (Forever)
 
-Statut au 24/11/2026 : A1 à A3 corrigés dans le code (à valider en jeu). A4, A5 et A17 corrigés (`v160001-fix7`), A9 corrigé en partie (menu), A13 corrigé et validé en jeu (`v160001-fix11`), A14 non reproduit. A6 à A8, A10 à A12, A15 et A16 non corrigés (A15 attend le texte des erreurs, A16 est prête à corriger).
+Statut au 18/12/2026 : A1 à A3 corrigés dans le code (à valider en jeu). A4, A5 et A17 corrigés (`v160001-fix7`), A9 corrigé en partie (menu), A13 corrigé et validé en jeu (`v160001-fix11`), A14 non reproduit. A6 classé sans suite. A11, A16 et A18 corrigés et validés en jeu (`fix8` à `fix10`). A15 non reproduit (attend le texte des erreurs). A7, A8, A10 et A12 non corrigés.
 
 **Constat général** : le client Forever est un Classic Era (niveau 60, rangs Vanilla). Le port « Midnight » de `Spells-Forever.lua` avait commenté ou supprimé des sorts qui existent sur ce client. Les IDs ont été vérifiés avec `/necspells` (commande de diagnostic de `Debug-CheckSpells.lua`) et avec le tableau des sorts de Démoniste de Wowhead Forever.
 Addon : Necrosis 8.8.5, TOC `Necrosis_Camelot.toc` (Interface 16001 / Forever 160001).
@@ -99,7 +99,7 @@ L'option n'est plus branchée sur la fermeture dans la version Forever, ou la fe
 ## A6 — Bouton Pierre de soins : plusieurs clics nécessaires
 
 - **Symptôme** : parfois, le clic gauche sur le bouton Pierre de soins doit être répété plusieurs fois avant de fonctionner.
-- **Statut** : cause non identifiée. À reproduire avec le debug des boutons (`Necrosis.Debug.buttons`). Pistes à vérifier : reconfiguration des attributs sécurisés pendant un `BAG_UPDATE`, ou attributs non posés en combat (`SetPetSpellAttribute` et d'autres sortent dès `InCombatLockdown()`).
+- **Statut** : **classé sans suite** (décision du 18/12/2026).
 - **Priorité** : moyenne.
 
 ---
@@ -261,7 +261,7 @@ Après `BAG_UPDATE`, repasser le bouton en mode « objet » (`type1 = item`) qua
 2. Reproduire en groupe à 5 avec les erreurs affichées.
 3. Protéger la ligne fautive avec `issecretvalue` ou `pcall`.
 
-- **Priorité** : haute (rend l'addon inutilisable en donjon). Statut : informations insuffisantes.
+- **Priorité** : haute (rend l'addon inutilisable en donjon). Statut : **non reproduit** (18/12/2026), texte des erreurs toujours attendu.
 
 ---
 

@@ -1205,6 +1205,17 @@ end
 local function StartInit(fm)
 	-- unregister, server can spam unrelated ids  !?
 	fm:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
+	-- A /reload or reconnection in combat: the secure frames cannot be touched, wait for the end of combat
+	-- /reload ou reconnexion en combat : les frames securisees sont verrouillees, on attend la fin du combat
+	if InCombatLockdown() then
+		local waiter = CreateFrame("Frame")
+		waiter:RegisterEvent("PLAYER_REGEN_ENABLED")
+		waiter:SetScript("OnEvent", function(self)
+			self:UnregisterAllEvents()
+			StartInit(fm)
+		end)
+		return
+	end
 	-- Initialization of the mod || Initialisation du mod
 	Necrosis:Initialize(Local.DefaultConfig)
 	-- Set timers if any buffs are on

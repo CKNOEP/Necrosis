@@ -367,9 +367,9 @@ function Necrosis:Speech_Then(Spell, Speech)
 	-- messages to be posted after a mount is summoned.
 	if Necrosis.IsSpellMount(Spell.Name) then -- 1 or 2 
 		for i in ipairs(Speech.SpellSucceed.Steed) do
-			Out(Spell, Speech.SpellSucceed, Speech.Steed[i], "USER")
+			Out(Spell, Speech, Speech.SpellSucceed.Steed[i], "WORLD")
 		end
-		Speech.Steed = {}
+		Speech.SpellSucceed.Steed = setmetatable({}, getmetatable(Speech.SpellSucceed.Steed))
 		local f = _G[Necrosis.Warlock_Buttons.mounts.f]
 		if f then
 			f:SetNormalTexture("Interface\\Addons\\Necrosis\\UI\\MountButton-02")
