@@ -975,7 +975,7 @@ function Necrosis:SetMenusConfig()
 	if not NecrosisConfig.AutomaticMenu then
 		NecrosisConfig.AutomaticMenu = false
 	end
-	if not NecrosisConfig.ClosingMenu then
+	if NecrosisConfig.ClosingMenu == nil then -- false is a choice of the player
 		NecrosisConfig.ClosingMenu = true
 	end
 	if not NecrosisConfig.BlockedMenu then

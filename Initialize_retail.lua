@@ -846,7 +846,7 @@ function Necrosis:Initialize(Config)
 	if not NecrosisConfig.TimerType then
 		NecrosisConfig.TimerType = 1
 	end
-	if not NecrosisConfig.ShowCount then
+	if NecrosisConfig.ShowCount == nil then -- false is a choice of the player
 		NecrosisConfig.ShowCount = true
 	end
 	if not NecrosisConfig.MainSpell then
