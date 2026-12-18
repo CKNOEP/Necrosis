@@ -282,7 +282,9 @@ Le tri final par `Time` écrase le regroupement par monstre.
 ### Piste de correction
 Trier d'abord par groupe (GUID du monstre, sinon nom), puis par temps restant. Garder l'ordre des groupes stable (ordre d'apparition du premier timer) pour que la liste ne saute pas. Vérifier que l'étiquette suit bien le monstre cible de chaque sort.
 
-- **Priorité** : moyenne. Amélioration visible, correction localisée. Statut : prête à corriger.
+- **Correction (18/12/2026)** (sauvegardes `Timers/*.bak_A16`) : tri commun `NecrosisSortTimers` (groupe, puis heure de fin ; `Time` était la durée initiale) ; regroupement refait après le combat pour les timers qui survivent (asservissement, pierre).
+- **Complément (18/12/2026)** : une amélioration restaurée utilise sa durée réelle (Ombre ardente `18789` : 2 h, les données disent 30 min).
+- **Priorité** : moyenne. Statut : corrigé, **validé en jeu** (18/12/2026 : un titre par monstre, améliorations en haut, « 120' »).
 
 ---
 

@@ -72,7 +72,7 @@ local function Parsing(SpellGroup, SpellTimer)
 		end
 	end
 
-	Tri(SpellTimer, "Group")
+	NecrosisSortTimers(SpellTimer)
 
 	return SpellGroup, SpellTimer
 end
@@ -158,7 +158,8 @@ local function InsertThisTimer(spell, cast_guid, Target, Timer, start_time, dura
 				Name = spell.Name,
 				Time = length,
 				TimeMax = length_max,
-				MaxBar = spell.Length,
+				-- a restored aura gives its real duration (e.g. 2 h, not the 30 min of the data)
+				MaxBar = (start_time and duration and duration > 0) and duration or spell.Length,
 				Type = ttype,
 				Usage = spell.Usage,
 				Target = target.name,
@@ -439,7 +440,7 @@ function Necrosis:RetraitTimerCombat(Timer, note)
 	--print(Timer.Type, note)
 
 	local top = #Timer.SpellTimer
-	for index = 1, #Timer.SpellTimer, 1 do
+	for index = #Timer.SpellTimer, 1, -1 do
 		--print (Timer.SpellTimer[index].Type,Timer.SpellTimer[index].Name)
 		if Timer.SpellTimer[index] then
 			-- remove if its a cooldown timer || Si les cooldowns sont nominatifs, on enlève le nom
@@ -477,6 +478,13 @@ function Necrosis:RetraitTimerCombat(Timer, note)
 			end
 			index = index + 1
 		end
+
+		-- A16: the mob groups were dropped, regroup the timers that survive the combat
+		for _, timer in ipairs(Timer.SpellTimer) do
+			if timer.Group and timer.Group >= 4 then timer.Group = 0 end
+		end
+		Timer.SpellGroup, Timer.SpellTimer = Parsing(Timer.SpellGroup, Timer.SpellTimer)
+		NecrosisUpdateTimer(Timer.SpellTimer, Timer.SpellGroup)
 	end
 
 	return Timer

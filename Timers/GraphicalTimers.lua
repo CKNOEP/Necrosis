@@ -230,6 +230,20 @@ end
 -- FUNCTIONS TO UPDATE THE DISPLAY || FONCTION DE MISE À JOUR DE L'AFFICHAGE
 ------------------------------------------------------------------------------------------------------
 
+-- A16: keep the timers of one mob together. Order: group (mobs keep their order of appearance),
+-- then end time. Entries without a graphical frame go last, they stop the display loop.
+-- A16 : les timers d'un même monstre restent ensemble (groupe, puis heure de fin).
+local function TimerBefore(a, b)
+	if (a.Gtimer == nil) ~= (b.Gtimer == nil) then return b.Gtimer == nil end
+	if (a.Group or 0) ~= (b.Group or 0) then return (a.Group or 0) < (b.Group or 0) end
+	if a.TimeMax ~= b.TimeMax then return a.TimeMax < b.TimeMax end
+	return (a.Gtimer or 0) < (b.Gtimer or 0)
+end
+
+function NecrosisSortTimers(tableau)
+	table.sort(tableau, TimerBefore)
+end
+
 function NecrosisUpdateTimer(tableau, Changement)
 	if not (NecrosisConfig.TimerType == 1 and tableau[1])
 	then
@@ -240,7 +254,7 @@ function NecrosisUpdateTimer(tableau, Changement)
 		return
 	else
 
- 	table.sort(tableau, function(a,b) return a.Time < b.Time end)
+ 	NecrosisSortTimers(tableau)
 	
 
 
