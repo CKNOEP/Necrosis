@@ -10,8 +10,39 @@ local _G = getfenv(0)
 ------------------------------------------------------------------------------------------------------
 -- CREATION DE LA FRAME DES OPTIONS
 ------------------------------------------------------------------------------------------------------
+-- A18: hovering a menu slider shows the menu to see the change, leaving it closes it again
+-- (only a menu opened by the preview is closed; nothing can be shown or hidden in combat)
+-- A18 : le survol d'un curseur affiche le menu, la sortie le referme
+local function PreviewMenu(f, open)
+	if InCombatLockdown() then return end
+	f.necPreviewWanted = open
+	local kids = {f:GetChildren()}
+	if open then
+		for _, kid in ipairs(kids) do
+			if kid:IsShown() then return end -- already open: leave it alone
+		end
+		f.necPreviewOpened = true
+		for _, kid in ipairs(kids) do kid:Show() end
+	elseif f.necPreviewOpened then
+		-- the cursor may leave the slider while it is being dragged: wait for the button release
+		if IsMouseButtonDown("LeftButton") then
+			C_Timer.After(0.2, function()
+				if not f.necPreviewWanted then PreviewMenu(f, false) end
+			end)
+			return
+		end
+		f.necPreviewOpened = false
+		for _, kid in ipairs(kids) do kid:Hide() end
+	end
+end
+
 local function SetState(f, state)
-	if f then f:SetAttribute("state", state) end
+	if not f then return end
+	if Necrosis.HasMenuSpacing then -- Forever secure menus: the "state" attribute no longer opens them
+		PreviewMenu(f, state == "Bloque" and not NecrosisConfig.BlockedMenu)
+	else
+		f:SetAttribute("state", state)
+	end
 end
 function Necrosis:SetMenusConfig()
 
@@ -432,7 +463,7 @@ function Necrosis:SetMenusConfig()
 		end)
 		frame:SetScript("OnLeave", function()
 			GameTooltip:Hide()
-			SetState(_G[Necrosis.Warlock_Buttons.buffs.f], State) 
+			SetState(_G[Necrosis.Warlock_Buttons.buffs.f], "Ferme") 
 		end)
 		frame:SetScript("OnValueChanged", function(self)
 			GameTooltip:SetText(self:GetValue())
@@ -480,7 +511,7 @@ function Necrosis:SetMenusConfig()
 		end)
 		frame:SetScript("OnLeave", function()
 			GameTooltip:Hide()
-			SetState(_G[Necrosis.Warlock_Buttons.buffs.f], State) 
+			SetState(_G[Necrosis.Warlock_Buttons.buffs.f], "Ferme") 
 		end)
 		frame:SetScript("OnValueChanged", function(self)
 			GameTooltip:SetText(self:GetValue())
@@ -666,7 +697,7 @@ function Necrosis:SetMenusConfig()
 		end)
 		frame:SetScript("OnLeave", function()
 			GameTooltip:Hide()
-			SetState(_G[Necrosis.Warlock_Buttons.pets.f], State) 
+			SetState(_G[Necrosis.Warlock_Buttons.pets.f], "Ferme") 
 		end)
 		frame:SetScript("OnValueChanged", function(self)
 			GameTooltip:SetText(self:GetValue())
@@ -714,7 +745,7 @@ function Necrosis:SetMenusConfig()
 		end)
 		frame:SetScript("OnLeave", function()
 			GameTooltip:Hide()
-			SetState(_G[Necrosis.Warlock_Buttons.pets.f], State) 
+			SetState(_G[Necrosis.Warlock_Buttons.pets.f], "Ferme") 
 		end)
 		frame:SetScript("OnValueChanged", function(self)
 			GameTooltip:SetText(self:GetValue())
@@ -847,7 +878,7 @@ function Necrosis:SetMenusConfig()
 		end)
 		frame:SetScript("OnLeave", function()
 			GameTooltip:Hide()
-			SetState(_G[Necrosis.Warlock_Buttons.curses.f], State) 
+			SetState(_G[Necrosis.Warlock_Buttons.curses.f], "Ferme") 
 		end)
 		frame:SetScript("OnValueChanged", function(self)
 			GameTooltip:SetText(self:GetValue())
@@ -895,7 +926,7 @@ function Necrosis:SetMenusConfig()
 		end)
 		frame:SetScript("OnLeave", function()
 			GameTooltip:Hide()
-			SetState(_G[Necrosis.Warlock_Buttons.curses.f], State) 
+			SetState(_G[Necrosis.Warlock_Buttons.curses.f], "Ferme") 
 		end)
 		frame:SetScript("OnValueChanged", function(self)
 			GameTooltip:SetText(self:GetValue())
@@ -906,6 +937,37 @@ function Necrosis:SetMenusConfig()
 		NecrosisCurseOyText:SetText((L and L["OFFSET_Y"]) or "Offset Y")
 		NecrosisCurseOyLow:SetText("")
 		NecrosisCurseOyHigh:SetText("")
+
+		-- A18: spacing between the buttons of each sub menu || Espacement entre les boutons des sous-menus
+		if Necrosis.HasMenuSpacing then
+			for menu, page in pairs({Buff = NecrosisMenusConfig2, Pet = NecrosisMenusConfig3, Curse = NecrosisMenusConfig4}) do
+				local slider = CreateFrame("Slider", "Necrosis"..menu.."Spacing", page, "OptionsSliderTemplate")
+				slider:SetMinMaxValues(0, 20)
+				slider:SetValueStep(1)
+				slider:SetObeyStepOnDrag(true)
+				slider:SetWidth(140)
+				slider:SetHeight(15)
+				slider:SetPoint("CENTER", page, "BOTTOM", 50, 115)
+				_G["Necrosis"..menu.."SpacingText"]:SetText((L and L["MENU_SPACING"]) or "Button spacing")
+				_G["Necrosis"..menu.."SpacingLow"]:SetText("0")
+				_G["Necrosis"..menu.."SpacingHigh"]:SetText("20")
+				slider:SetScript("OnValueChanged", function(self)
+					NecrosisConfig[menu.."MenuSpacing"] = math.floor(self:GetValue() + 0.5)
+					GameTooltip:SetText(NecrosisConfig[menu.."MenuSpacing"])
+					Necrosis:SetOfxy(menu)
+				end)
+				local key = ({Buff = "buffs", Pet = "pets", Curse = "curses"})[menu]
+				slider:SetScript("OnEnter", function(self)
+					GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+					GameTooltip:SetText(self:GetValue())
+					SetState(_G[Necrosis.Warlock_Buttons[key].f], "Bloque")
+				end)
+				slider:SetScript("OnLeave", function()
+					GameTooltip:Hide()
+					SetState(_G[Necrosis.Warlock_Buttons[key].f], "Ferme")
+				end)
+			end
+		end
 
 	end
 
@@ -1018,6 +1080,10 @@ function Necrosis:SetMenusConfig()
 	NecrosisCurseSens:SetChecked(NecrosisConfig.CurseMenuPos.direction < 0)
 	NecrosisCurseOx:SetValue(NecrosisConfig.CurseMenuDecalage.x)
 	NecrosisCurseOy:SetValue(NecrosisConfig.CurseMenuDecalage.y)
+	for _, menu in ipairs({"Buff", "Pet", "Curse"}) do
+		local slider = _G["Necrosis"..menu.."Spacing"]
+		if slider then slider:SetValue(NecrosisConfig[menu.."MenuSpacing"] or 0) end
+	end
 
 	
 

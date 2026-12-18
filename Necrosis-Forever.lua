@@ -128,6 +128,10 @@ Local.DefaultConfig = {
 	CurseMenuPos = {x=1, y=0, direction=1},
 	CurseMenuDecalage = {x=1, y=32},
 
+	PetMenuSpacing = 0,
+	BuffMenuSpacing = 0,
+	CurseMenuSpacing = 0,
+
 	ChatMsg = true,
 	ChatType = true,
 	Language = GetLocale(),
@@ -3463,6 +3467,13 @@ function Necrosis:CreateMenuItem(spellListItem)
 	return nil
 end
 
+-- A18: distance between two buttons of a sub menu (32 = historical value, plus the user spacing)
+-- A18 : distance entre deux boutons d'un sous-menu
+local function MenuStep(menu)
+	return 32 + (NecrosisConfig[menu.."MenuSpacing"] or 0)
+end
+Necrosis.HasMenuSpacing = true -- the options panel shows the spacing sliders
+
 function Necrosis:CreateMenu()
 	Local.Menu.Pet = setmetatable({}, metatable)
 	Local.Menu.Curse = setmetatable({}, metatable)
@@ -3568,8 +3579,8 @@ function Necrosis:CreateMenu()
 				menuVariable:ClearAllPoints()
 				menuVariable:SetPoint(
 					"CENTER", prior_button, "CENTER",
-					NecrosisConfig.PetMenuPos.direction * NecrosisConfig.PetMenuPos.x * 32,
-					NecrosisConfig.PetMenuPos.y * 32
+					NecrosisConfig.PetMenuPos.direction * NecrosisConfig.PetMenuPos.x * MenuStep("Pet"),
+					NecrosisConfig.PetMenuPos.y * MenuStep("Pet")
 				)
 				prior_button = f -- anchor the next button
 				Local.Menu.Pet:insert(menuVariable)
@@ -3637,8 +3648,8 @@ function Necrosis:CreateMenu()
 				menuVariable:ClearAllPoints()
 				menuVariable:SetPoint(
 					"CENTER", prior_button, "CENTER",
-					NecrosisConfig.BuffMenuPos.direction * NecrosisConfig.BuffMenuPos.x * 32,
-					NecrosisConfig.BuffMenuPos.y * 32
+					NecrosisConfig.BuffMenuPos.direction * NecrosisConfig.BuffMenuPos.x * MenuStep("Buff"),
+					NecrosisConfig.BuffMenuPos.y * MenuStep("Buff")
 				)
 				prior_button = f -- anchor the next button
 				Local.Menu.Buff:insert(menuVariable)
@@ -3717,8 +3728,8 @@ function Necrosis:CreateMenu()
 				menuVariable:ClearAllPoints()
 				menuVariable:SetPoint(
 					"CENTER", prior_button, "CENTER",
-					NecrosisConfig.CurseMenuPos.direction * NecrosisConfig.CurseMenuPos.x * 32,
-					NecrosisConfig.CurseMenuPos.y * 32
+					NecrosisConfig.CurseMenuPos.direction * NecrosisConfig.CurseMenuPos.x * MenuStep("Curse"),
+					NecrosisConfig.CurseMenuPos.y * MenuStep("Curse")
 				)
 				prior_button = f -- anchor the next button
 				Local.Menu.Curse:insert(menuVariable)
@@ -3912,6 +3923,15 @@ function Necrosis:SetOfxy(menu)
 			NecrosisConfig.CurseMenuPos.direction * NecrosisConfig.CurseMenuPos.x * 32 + NecrosisConfig.CurseMenuDecalage.x,
 			NecrosisConfig.CurseMenuPos.y * 32 + NecrosisConfig.CurseMenuDecalage.y
 		)
+	end
+
+	local list, pos = Local.Menu[menu], NecrosisConfig[menu.."MenuPos"]
+	if list and pos then
+		local step = MenuStep(menu)
+		for index = 2, #list do
+			list[index]:ClearAllPoints()
+			list[index]:SetPoint("CENTER", list[index - 1], "CENTER", pos.direction * pos.x * step, pos.y * step)
+		end
 	end
 end
 

@@ -77,7 +77,7 @@ Les entrées étaient commentées dans `Spells-Forever.lua` (« supprimées dans
 Gérer l'ouverture et la fermeture du menu avec un gestionnaire sécurisé (`SecureHandlerClickTemplate` / `SecureHandlerStateTemplate`) ou des attributs `_onclick` en snippet restreint. Étudier le chemin exact de l'ouverture avant de choisir.
 
 - **Priorité** : haute (bloquant en combat).
-- **Statut (24/11/2026)** : **corrigé par A17** (ouverture/fermeture par snippets sécurisés, `Attributes-Forever.lua`, `v160001-fix7`). Confirmé en jeu hors combat ; **le comportement en combat reste à valider**.
+- **Statut (24/11/2026)** : **corrigé par A17** (ouverture/fermeture par snippets sécurisés, `Attributes-Forever.lua`, `v160001-fix7`). Confirmé en jeu hors combat, puis **en combat le 18/12/2026**.
 
 ---
 
@@ -141,7 +141,7 @@ L'option n'est plus branchée sur la fermeture dans la version Forever, ou la fe
 - La suggestion est une fonctionnalité nouvelle, à traiter à part.
 
 - **Priorité** : haute pour la fermeture en combat, moyenne pour la dérive des cases.
-- **Statut (24/11/2026)** : point 1 (menu démons qui se ferme en combat et ne se rouvre pas) **corrigé par A17**, à valider en combat. Points 2 (cases de l'onglet Démons qui changent seules) et 3 (suggestion de démons détachables) **non traités**.
+- **Statut (24/11/2026)** : point 1 (menu démons qui se ferme en combat et ne se rouvre pas) **corrigé par A17**, validé en combat le 18/12/2026. Points 2 (cases de l'onglet Démons qui changent seules) et 3 (suggestion de démons détachables) **non traités**.
 
 ---
 
@@ -308,7 +308,7 @@ Trier d'abord par groupe (GUID du monstre, sinon nom), puis par temps restant. G
 - **Correction** (sauvegarde : `XML/Attributes-Forever.lua.bak_A17`) : ouverture/fermeture par snippet sécurisé (`_onclick`), fermeture après clic sur un enfant via `SecureHandlerWrapScript` quand `ClosingMenu` est actif, `BlockedMenu` laisse le menu ouvert, `AutomaticMenu` ouvre en combat et ferme à la sortie (`RegisterStateDriver`).
 - **Complément** : la reconstruction du menu (`SPELLS_CHANGED` après une invocation) cachait les enfants ; `MenuAttribute` ne cache plus qu'à la première création. Le snippet de fermeture utilise `self:GetParent()` et `SecureHandlerWrapScript` exige un `preBody` non nul sur ce client.
 - **Pièges rencontrés** : `ClosingMenu` lu `nil` au premier `MenuAttribute` (config pas encore chargée) donnait `closeAfter=0` ; le post-script de `SecureHandlerWrapScript` ne s'exécute pas sur ce client, la fermeture est donc dans le pré-script. Commande de diagnostic `/necmenu` ajoutée.
-- **Statut** : corrigé, **confirmé en jeu le 24/11/2026** (menus démons, buffs et malédictions). Combat et menu bloqué non testés.
+- **Statut** : corrigé, **confirmé en jeu le 24/11/2026** (menus démons, buffs et malédictions). Combat validé le 18/12/2026 ; menu bloqué non testé.
 
 ---
 
@@ -325,7 +325,7 @@ Trier d'abord par groupe (GUID du monstre, sinon nom), puis par temps restant. G
 ### Piste de correction
 Ajouter un réglage d'espacement par menu (`PetMenuSpacing`, `BuffMenuSpacing`, `CurseMenuSpacing`, défaut 0) et l'ajouter au pas de 32 pixels dans les trois blocs de `CreateMenu` et dans la fonction de repositionnement (~l. 3894-3913), avec un curseur dans `Options-Menus_retail.lua` (ou `Options-Sphere-Forever.lua`) et une clé de traduction dans les 8 `Locales`.
 
-- **Priorité** : basse. Statut : prête à implémenter.
+- **Priorité** : basse. Statut : implémentée le 18/12/2026 (curseurs « Espacement » 0 à 20 sur les trois pages de menu, `Necrosis-Forever.lua` et `Options-Menus_retail.lua`, sauvegardes `.bak_A18`), **validée en jeu** (18/12/2026), avec aperçu du menu au survol des curseurs.
 
 ---
 
