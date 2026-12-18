@@ -207,7 +207,7 @@ function Necrosis:Speech_It(Spell, Speeches, metatable)
 			end
 		end
 	-- messages to be posted while casting 'Soulstone' on a friendly target
-	elseif Necrosis.IsSpellRez(Spell.Name) -- 11  
+	elseif (Necrosis.IsSpellRezUse or Necrosis.IsSpellRez)(Spell.Name) -- 11  
 --		and not (Spell.TargetName == UnitName("player")) 
 		then
 			local tempnum = 1
@@ -375,7 +375,7 @@ function Necrosis:Speech_Then(Spell, Speech)
 			f:SetNormalTexture("Interface\\Addons\\Necrosis\\UI\\MountButton-02")
 		end
 	-- messages to be posted after 'Soulstone' is cast
-	elseif Necrosis.IsSpellRez(Spell.Name) then -- 11
+	elseif (Necrosis.IsSpellRezUse or Necrosis.IsSpellRez)(Spell.Name) then -- 11
 		for i in ipairs(Speech.SpellSucceed.Rez) do
 			Out(Spell, Speech, Speech.SpellSucceed.Rez[i], "WORLD")
 		end

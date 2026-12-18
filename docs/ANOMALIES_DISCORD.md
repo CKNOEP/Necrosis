@@ -1,6 +1,6 @@
 # Anomalies remontées sur Discord (Forever)
 
-Statut au 24/11/2026 : A1 à A3 corrigés dans le code (à valider en jeu). A4, A5 et A17 corrigés (`v160001-fix7`), A9 corrigé en partie (menu), A13 corrigé non testé, A14 non reproduit. A6 à A8, A10 à A12, A15 et A16 non corrigés (A15 attend le texte des erreurs, A16 est prête à corriger).
+Statut au 24/11/2026 : A1 à A3 corrigés dans le code (à valider en jeu). A4, A5 et A17 corrigés (`v160001-fix7`), A9 corrigé en partie (menu), A13 corrigé et validé en jeu (`v160001-fix11`), A14 non reproduit. A6 à A8, A10 à A12, A15 et A16 non corrigés (A15 attend le texte des erreurs, A16 est prête à corriger).
 
 **Constat général** : le client Forever est un Classic Era (niveau 60, rangs Vanilla). Le port « Midnight » de `Spells-Forever.lua` avait commenté ou supprimé des sorts qui existent sur ce client. Les IDs ont été vérifiés avec `/necspells` (commande de diagnostic de `Debug-CheckSpells.lua`) et avec le tableau des sorts de Démoniste de Wowhead Forever.
 Addon : Necrosis 8.8.5, TOC `Necrosis_Camelot.toc` (Interface 16001 / Forever 160001).
@@ -221,7 +221,7 @@ Annoncer seulement quand la pierre est utilisée sur une cible (sorts `20762`–
 
 - **Cause confirmée (lecture du code, 24/11/2026)** : `Necrosis.IsSpellRez` (`Spells-Forever.lua`) inclut `soulstone` (le sort de **création**). `Speech_It` et `Speech_Then` (`Message.lua`) s'en servent pour déclencher l'annonce, donc la création annonce « <target> is soulstoned » avec la cible courante ou « unknown ». `IsSpellRez` sert aussi aux chronomètres (le timer de la pierre naît du sort de création) : on ne peut pas le modifier.
 - **Correction** (sauvegardes `Message.lua.bak_A13`, `Spells-Forever.lua.bak_A13`) : nouvelle `Necrosis.IsSpellRezUse` (sorts d'utilisation 20762-20765 seulement) dans `Spells-Forever.lua`, utilisée par `Message.lua` avec repli sur `IsSpellRez` si elle n'existe pas (autres versions inchangées).
-- **Statut** : corrigé dans le code, **à valider en jeu en groupe** : créer une pierre (aucune annonce), l'utiliser sur un allié (annonce avec son nom).
+- **Statut** : corrigé (`v160001-fix11`) et **validé en jeu le 18/12/2026**.
 - **Priorité** : moyenne.
 
 ---

@@ -1342,6 +1342,19 @@ function Necrosis.IsSpellRez(name)
 	end
 end
 
+-- A13: soulstone USE only (no creation spell): used for the chat announcement, so that creating a stone
+-- does not announce "<target> is soulstoned". IsSpellRez stays as is (timers rely on the creation spell).
+-- A13 : utilisation de la pierre seulement (pas la creation), pour l'annonce.
+function Necrosis.IsSpellRezUse(name)
+	for _, key in ipairs({"minor_ss_used", "lesser_ss_used", "ss_used", "greater_ss_used", "major_ss_used", "master_ss_used", "demonic_ss_used"}) do
+		local id = Necrosis.Warlock_Spell_Use[key]
+		if id and Necrosis.Warlock_Spells[id] and name == Necrosis.Warlock_Spells[id].Name then
+			return true
+		end
+	end
+	return false
+end
+
 function Necrosis.IsSpellMount(name)
 	if name == Necrosis.Warlock_Spells[5784].Name
 	or name == Necrosis.Warlock_Spells[23161].Name
