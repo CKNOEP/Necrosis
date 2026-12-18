@@ -2,6 +2,43 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.9.0 (2026-12-18)
+================================================================================
+WOW FOREVER (1.60.1)
+--------------------
+- Forever support: dedicated Necrosis_Camelot.toc (Interface 16001), Classic demon
+  roster and spell IDs
+- Lua errors caused by secret values (targets, auras, threat, chat) are guarded
+- Spells that exist on Forever are back: Detect Invisibility, Shadow Ward, Demonic
+  Sacrifice, Fel Domination, Soul Link, Siphon Life, Drain Soul, Spellstone,
+  Firestone, Voidwalker Sacrifice, Curse of the Elements, Curse of Recklessness
+
+NEW FEATURES (Forever)
+----------------------
+- Destroy Shards button with a configurable shard limit
+- Spacing sliders for the demon, buff and curse sub menus, with a live preview
+- Spell timers are grouped by target
+- Wrack timer
+
+BUG FIXES (Forever)
+-------------------
+- Demon, buff and curse menus open and close in combat, and close after a click
+- Mount button summons the warlock steed
+- Soulstone announcement is sent when the stone is used, not when it is created
+- Right-click (fast summon) and Shift+right-click (sacrifice) on demon buttons
+- Shadow Trance and Backlash alerts
+- Buttons, menus and shard count refresh without /reload
+- Show/hide button options, soulstone button, sphere skin change, Healthstone cooldown
+- Lua errors when summoning the steed with messages enabled
+- Blocked action errors after a reload or reconnection in combat
+- "Force English language" option had no effect
+- "Show digital counter" and "close menu after a click" options were ticked again
+  after a reload
+
+RETAIL
+------
+- Fix "attempt to call a nil value" on GetItemInfoInstant (issue #42)
+
 VERSION 8.8.4 (2026-07-11)
 ================================================================================
 TECHNICAL CHANGES
