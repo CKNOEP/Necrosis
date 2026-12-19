@@ -64,7 +64,7 @@ function SAO.ADDON_LOADED(self, addOnName, containsBindings)
     local itisNecrosis = strlower(addOnName):sub(0,8) == "necrosis";
 
     if (iamSAO and (itisNecrosis or itisSAO and NecrosisConfig)) or
-       (iamNecrosis and (itisSAO or itisNecrosis and _G["Spell".."ActivationOverlayDB"])) then
+       (iamNecrosis and (itisSAO or itisNecrosis and C_AddOns.IsAddOnLoaded("Spell".."ActivationOverlay"))) then
         local className, classFilename, classId = UnitClass("player");
         if classFilename == "WARLOCK" then
             self:Info("==", "You have installed Necrosis and Spell".."ActivationOverlay at the same time.")

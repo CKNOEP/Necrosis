@@ -111,8 +111,26 @@ function Necrosis:SetMiscConfig()
 			frame:SetFontString(FontString)
 		end
 
+		-- Settings of the on-screen proc effects (SpellActivations folder), shown in the game's AddOns options
+		-- Réglages des effets à l'écran (dossier SpellActivations), affichés dans les options AddOns du jeu
+		local overlayButton = CreateFrame("Button", "NecrosisOverlayOptionsButton", NecrosisMiscConfig, "UIPanelButtonTemplate")
+		overlayButton:SetSize(240, 22)
+		overlayButton:SetPoint("LEFT", NecrosisMiscConfig, "BOTTOMLEFT", 40, 197)
+		overlayButton:SetText((L and L["OPEN_OPTIONS_OVERLAY"]) or "Open Spell Overlay Options")
+		overlayButton:SetScript("OnClick", function()
+			local panel = SAO.OptionsPanel
+			if not (panel and panel.category) then return end
+			-- The game refuses to open its settings window from an addon during combat
+			if InCombatLockdown() then
+				UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, 0.1, 0.1)
+				return
+			end
+			Necrosis_HideFrame(NecrosisGeneralFrame)
+			Settings.OpenToCategory(panel.category:GetID())
+		end)
+
 		-- Enable/Disable Threat Meter
-		frame = CreateFrame("CheckButton", "ThreatMeterEnabledCheckButton", NecrosisMiscConfig, "UICheckButtonTemplate")
+		frame =CreateFrame("CheckButton", "ThreatMeterEnabledCheckButton", NecrosisMiscConfig, "UICheckButtonTemplate")
 		frame:EnableMouse(true)
 		frame:SetWidth(24)
 		frame:SetHeight(24)
