@@ -312,6 +312,7 @@ function Necrosis:SetMessagesConfig()
 
 		frame:SetScript("OnClick", function(self)
 			NecrosisConfig.Sound = self:GetChecked()
+			if Necrosis.UpdateTranceSound then Necrosis.UpdateTranceSound() end
 		end)
 
 		FontString = frame:CreateFontString(nil, nil, "GameFontNormalSmall")

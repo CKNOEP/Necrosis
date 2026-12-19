@@ -801,6 +801,22 @@ end
 -- Events : CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS, CHAT_MSG_SPELL_AURA_GONE_SELF et CHAT_MSG_SPELL_BREAK_AURA
 -- Manage the appearing and disappearing effects on the warlock || Permet de gérer les effets apparaissants et disparaissants sur le démoniste
 -- Based on CombatLog || Basé sur le CombatLog
+-- Shadow Trance is secret in combat (C_Secrets.GetSpellAuraSecrecy(17941) == 2): the aura scan can't see it then.
+-- The game plays the sound itself once it is registered for the spell.
+-- La Transe de l'ombre est masquée en combat : on confie le son au jeu, qui le joue lui-même pour ce sort.
+function Necrosis.UpdateTranceSound()
+	if not (C_UnitAuras and C_UnitAuras.AddAuraSound and Enum.UnitAuraSoundTrigger) then return end
+	local wanted = NecrosisConfig.Sound and NecrosisConfig.ShadowTranceAlert ~= false
+	if wanted and not Necrosis.TranceSoundID then
+		local ok, soundID = pcall(C_UnitAuras.AddAuraSound, Enum.UnitAuraSoundTrigger.Added,
+			{ unitToken = "player", spellID = 17941, soundFileName = Necrosis.Sound.ShadowTrance })
+		if ok then Necrosis.TranceSoundID = soundID end
+	elseif not wanted and Necrosis.TranceSoundID then
+		pcall(C_UnitAuras.RemoveAuraSound, Necrosis.TranceSoundID)
+		Necrosis.TranceSoundID = nil
+	end
+end
+
 function SelfEffect(action, nom)
 --print (action, nom)
 	if NecrosisConfig.LeftMount then
@@ -873,7 +889,7 @@ function SelfEffect(action, nom)
 		-- If Twilight / Nightfall, puff one posts the icon and one proc the sound || if Twilight/Nightfall, pouf one posts the icon and one proc the sound
 		elseif nom == Necrosis.Translation.Proc.ShadowTrance and NecrosisConfig.ShadowTranceAlert then
 			Necrosis:Msg(Necrosis.ProcText.ShadowTrance, "USER")
-			if NecrosisConfig.Sound then PlaySoundFile(Necrosis.Sound.ShadowTrance) end
+			if NecrosisConfig.Sound and not Necrosis.TranceSoundID then PlaySoundFile(Necrosis.Sound.ShadowTrance) end
 			fs:Show()
 		end
 	else
@@ -1391,6 +1407,7 @@ function Necrosis:OnEvent(event,...)
 			end
 		end
 		Necrosis.SyncAlertMouse()
+		if NecrosisConfig then Necrosis.UpdateTranceSound() end
 		-- Issue #46: BAG_UPDATE was listed but never registered, so bag changes (new stone, shard count) were not seen.
 		-- Registered at PLAYER_LOGIN: the Events list of Initialize_retail.lua is never registered, and PLAYER_ENTERING_WORLD is not delivered.
 		pcall(function()

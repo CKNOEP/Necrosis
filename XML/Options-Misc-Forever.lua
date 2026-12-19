@@ -100,6 +100,7 @@ function Necrosis:SetMiscConfig()
 			frame:SetScript("OnClick", function(self)
 				NecrosisConfig[box.key] = self:GetChecked() and true or false
 				if not NecrosisConfig[box.key] then box.off() end
+				if box.key == "ShadowTranceAlert" then Necrosis.UpdateTranceSound() end
 			end)
 
 			FontString = frame:CreateFontString(nil, nil, "GameFontNormalSmall")
