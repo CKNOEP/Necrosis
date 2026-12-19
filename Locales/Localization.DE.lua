@@ -397,13 +397,6 @@ L["SETTINGS"] = "Einstellungen"
 L["SUMMON_QUEUE_SHOW"] = "Warteschlange"
 
 -- Additional Skin Colors (German)
-if not L["ROSE"] then
-L["ROSE"] = "Rosa"
-L["BLEU"] = "Blau"
-L["VIOLET1"] = "Violett"
-L["VIOLET2"] = "Violett 2"
-L["X"] = "Spezial"
-end
 
 -- Sphere options sliders (issue #46)
 L["SLIDER_BUTTON_SPACING"] = "Buttonabstand"

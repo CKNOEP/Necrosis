@@ -374,14 +374,10 @@ L["SETTINGS"] = "Configuración"
 L["SUMMON_QUEUE_SHOW"] = "Cola"
 
 -- Additional Skin Colors (Mexican Spanish)
-if not L["ROSE"] then
 L["ROSE"] = "Rosa"
 L["BLEU"] = "Azul"
 L["VIOLET1"] = "Púrpura"
 L["VIOLET2"] = "Púrpura 2"
-L["666"] = "666"
-L["X"] = "Especial"
-end
 
 -- Sphere options sliders (issue #46)
 L["SLIDER_BUTTON_SPACING"] = "Separación de los botones"

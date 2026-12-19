@@ -395,13 +395,10 @@ L["SUMMON_QUEUE_SHOW"] = "Очередь"
 L["DEMON_COOLDOWN"] = "Перезарядка : "
 
 -- Additional Skin Colors (Russian)
-if not L["ROSE"] then
 L["ROSE"] = "Розовый"
 L["BLEU"] = "Синий"
 L["VIOLET1"] = "Фиолетовый"
 L["VIOLET2"] = "Фиолетовый 2"
-L["X"] = "Специальный"
-end
 
 -- Sphere options sliders (issue #46)
 L["SLIDER_BUTTON_SPACING"] = "Расстояние между кнопками"
