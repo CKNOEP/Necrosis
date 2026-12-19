@@ -62,6 +62,18 @@ function Necrosis:SetMiscConfig()
 		FontString:SetTextColor(1, 1, 1)
 		frame:SetFontString(FontString)
 
+		-- Exchange with the other Necrosis users: presence and new version (Presence-Forever.lua)
+		local share = CreateFrame("CheckButton", "NecrosisPresenceCheckButton", NecrosisMiscConfig, "UICheckButtonTemplate")
+		share:SetSize(24, 24)
+		share:SetPoint("LEFT", NecrosisMiscConfig, "BOTTOMLEFT", 40, 250)
+		local shareText = share:CreateFontString(nil, nil, "GameFontNormalSmall")
+		shareText:SetPoint("LEFT", share, "RIGHT", 5, 1)
+		shareText:SetTextColor(1, 1, 1)
+		shareText:SetText(L["PRESENCE_OPTION"])
+		share:SetScript("OnShow", function(self) self:SetChecked(NecrosisConfig.PingReply ~= false) end)
+		share:SetScript("OnClick", function(self) NecrosisConfig.PingReply = self:GetChecked() and true or false end)
+		share:SetChecked(NecrosisConfig.PingReply ~= false)
+
 		-- Alert options (issue #46): proc alerts (Shadow Trance / Backlash) and Banish/Enslave target alerts
 		local alertBoxes = {
 			{name = "NecrosisProcAlertCheckButton", key = "ShadowTranceAlert", y = 175,
