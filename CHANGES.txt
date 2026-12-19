@@ -2,6 +2,21 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.12.1 (2026-12-19)
+================================================================================
+SOULSTONE AND HEALTHSTONE (Forever)
+-----------------------------------
+- Fixed a Lua error when giving a Healthstone to a targeted friendly player
+- The Soulstone timer now lasts 30 minutes instead of 15
+- The resurrection timer on the sphere now also shows when a Soulstone above
+  Minor is used
+
+THANKS
+------
+- Rhythm [RXP] for testing and reporting these bugs
+- Mago Boreas for testing in game
+
+
 VERSION 8.12.0 (2026-12-19)
 ================================================================================
 SHADOW TRANCE AND SPELL ALERTS (Forever)
