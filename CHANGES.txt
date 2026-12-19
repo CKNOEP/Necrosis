@@ -2,6 +2,28 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.12.0 (2026-12-19)
+================================================================================
+SHADOW TRANCE AND SPELL ALERTS (Forever)
+----------------------------------------
+- The Shadow Trance sound is now played by the game itself, so it can be heard
+  in combat, where the buff is hidden from addons
+- Misc page: new button to open the on-screen spell alert options, which are
+  now saved between sessions
+- Spell alerts updated to SpellActivationOverlay 3.2.3
+- Alert textures and sounds are now read from the Necrosis folder; the
+  standalone SpellActivationOverlay addon is no longer needed for them
+
+PLEASE NOTE
+-----------
+- A real Shadow Trance proc (Nightfall talent) has NOT been tested yet. The
+  sound was checked in combat with another hidden buff. Feedback welcome
+- The Necrosis message and small alert button may still not show in combat
+- The spell alert update also applies to the other game versions, where it has
+  not been tested
+- If you also use SpellActivationOverlay, Necrosis turns its own on-screen
+  alerts off by default to avoid showing them twice
+
 VERSION 8.11.0 (2026-12-19)
 ================================================================================
 NEW FEATURES (Forever)
