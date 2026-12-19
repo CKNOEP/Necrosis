@@ -9,6 +9,10 @@ local UnitGUID = UnitGUID
 local UnitHealth = UnitHealth
 local UnitHealthMax = UnitHealthMax
 
+local WARRIOR_STANCE_BATTLE = SAO.IsRetail() and 386164 or 2457;
+local WARRIOR_STANCE_DEFENSIVE = SAO.IsRetail() and 386208 or 71;
+local WARRIOR_STANCE_BERSERKER = SAO.IsRetail() and 386196 or 2458;
+
 -- Custom handlers are only compatible from Classic Era to Cataclysm Classic, included
 -- Mists of Pandaria is not supported because it's not needed - stances no longer matter
 -- Retail and Forever are not supported because they don't have access to CLEU
@@ -16,7 +20,7 @@ local compatibleWithCustomHandlers = not SAO.IsMoP() and not SAO.IsRetail() and 
 
 local cleave = 845;
 local colossusSmash = 86346;
-local execute = 5308;
+local execute = SAO.IsRetail() and 163201 or 5308;
 local heroicStrike = 78;
 local impendingVictory = 103840;
 local overpower = 7384;
@@ -25,7 +29,7 @@ local ragingBlowSoD = 402911;
 local revenge = 6572;
 local shieldSlam = 23922;
 local slam = 1464;
-local victoryRush = SAO.IsSoD() and 402927 or 34428;
+local victoryRush = (SAO.IsForever() or SAO.IsSoD()) and 402927 or 34428;
 local wildStrike = 100130;
 
 local function easyAs123(option)
@@ -390,12 +394,62 @@ end
 
 
 local function useOverpower()
-    if false
+    local projectModernOverpower = SAO.FOREVER;
+    if SAO.IsProject(projectModernOverpower) then
+        local overpowerTimeout = 5; -- Overpower will end after 5 seconds no matter what, unless refreshed by another parry
+        local overpowerSpellIDs = { 7384, 7887, 11584, 11585 };
+        assertsafe(tContains(overpowerSpellIDs, overpower)); -- Make sure 'overpower' matches one of the spell IDs in the list
+
+        SAO:CreateEffect(
+            "overpower",
+            projectModernOverpower,
+            overpower,
+            "counter",
+            {
+                buttonOption = { spellSubText = SAO:GetSpellName(WARRIOR_STANCE_BATTLE) },
+                overlay = { texture = "bandits_guile", position = "Top (CW)", scale = 1.2, alpha = 234, level = 6, option = { subText = SAO:GetSpellName(WARRIOR_STANCE_BATTLE) } }, -- Higher level to have higher priority than desaturated overpower effects
+            }
+        );
+
+        SAO:CreateEffect(
+            "overpower_all_stances",
+            projectModernOverpower,
+            7887, -- Overpower (Rank 2) to avoid conflict
+            "custom",
+            {
+                actionUsable = true,
+                action = overpower,
+
+                button = { actionUsable = false, spellID = overpower, option = { hideTalentText = true, spellSubText = SAO:OtherStances() } },
+
+                -- Same as "overpower" overlay but lower priority and desaturated
+                overlay = { actionUsable = false, texture = "bandits_guile", position = "Top (CW)", scale = 1.2, alpha = 234, level = 4, desaturate = true, pulse = false, option = { subText = SAO:OtherStances() } },
+
+                useCustom = true, -- Maybe unnecessary since we use the 'custom' class?
+                custom = SAO.VariableHelpers.custom.createPropForOverpower(overpowerSpellIDs, overpowerTimeout),
+            }
+        );
+
+        local bloodthrill = 1289681;
+        SAO:CreateEffect(
+            "bloodthrill_all_stances",
+            projectModernOverpower,
+            bloodthrill,
+            "aura",
+            {
+                actionUsable = true,
+                action = overpower,
+
+                -- Same overlay as "overpower_all_stances", both use pulse = false for animation consistency in case both are active simultaneously
+                overlay = { actionUsable = false, texture = "bandits_guile", position = "Top (CW)", scale = 1.2, alpha = 234, level = 4, desaturate = true, pulse = false, option = { subText = SAO:OtherStances() } },
+            }
+        );
+    elseif false
     or SAO.IsProject(SAO.MOP_AND_ONWARD) -- Keep this comment for isNative = true
     then
         SAO:CreateEffect(
             "overpower",
-            SAO.MOP_AND_ONWARD, -- Already glowing natively in Mists of Pandaria and later
+            SAO.MOP_AND_ONWARD - SAO.RETAIL, -- Already glowing natively in Mists of Pandaria and later
             overpower,
             "counter",
             {
@@ -429,6 +483,7 @@ local function useExecute()
             }
         );
     else
+        local useCustom = SAO.IsModern();
         SAO:CreateEffect(
             "execute",
             SAO.ALL_PROJECTS - SAO.MOP_AND_ONWARD, -- Already glowing natively in Mists of Pandaria and later
@@ -436,6 +491,11 @@ local function useExecute()
             "counter",
             {   -- Lazy evaluation for variants, because they are created later on
                 buttonOption = not SAO.IsMoP() and { variants = function() return ExecuteHandler.variants end } or nil,
+
+                combatOnly = true,
+
+                useCustom = useCustom,
+                custom = useCustom and SAO.VariableHelpers.custom.createPropForTargetableEnemy() or nil,
             }
         );
     end
@@ -462,6 +522,7 @@ local function useRevenge()
             "counter",
             {   -- Lazy evaluation for variants, because they are created later on
                 buttonOption = not SAO.IsMoP() and { variants = function() return RevengeHandler.variants end } or nil,
+                overlay = SAO.IsForever() and { texture = "sword_and_board", position = "Left + Right (Flipped)", scale = 1.1 } or nil,
             }
         );
     end
@@ -474,6 +535,15 @@ local function useVictoryRush()
         -- except for Mists of Pandaria and later where we track a buff instead (see below)
         victoryRush,
         "counter"
+    );
+    SAO:CreateEffect(
+        "victory_rush",
+        SAO.FOREVER,
+        victoryRush,
+        "counter",
+        {
+            overlay = { texture = "serendipity", position = "Top", level = 4, scale = 0.9, color = { 255, 32, 32 } },
+        }
     );
     SAO:CreateEffect(
         "victory_rush",
@@ -585,8 +655,8 @@ local function useTasteForBlood()
 end
 
 local function useBladestorm()
-    if SAO.IsProject(SAO.MOP_AND_ONWARD) then
-        -- Not interested in Bladestorm in Mists of Pandaria and later
+    if not SAO.IsProject(SAO.WRATH + SAO.CATA) then
+        -- Although Bladestorm is supported in Mists of Pandaria and later, we are not interested in Bladestorm in those expansions
         return;
     end
 
@@ -789,6 +859,10 @@ local function useRegicide()
     );
 end
 
+local function useEnchants()
+    SAO:CreateCrusaderEffect();
+end
+
 local function registerClass(self)
     -- Counters
     useOverpower();
@@ -816,6 +890,7 @@ local function registerClass(self)
 
     -- Items
     useRegicide();
+    useEnchants();
 end
 
 SAO.Class["WARRIOR"] = {

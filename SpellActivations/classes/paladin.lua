@@ -13,6 +13,8 @@ local holyShock = 20473;
 local how = 24275;
 local inquisition = 84963;
 local lightOfDawn = 85222;
+local prayForLight = 1298728;
+local righteousness = 1299090;
 local shieldOfTheRighteous = 53600;
 local templarsVerdict = 85256;
 local wordOfGlory = 85673;
@@ -99,51 +101,8 @@ local function useExorcism()
             combatOnly = true,
 
             -- For Era and TBC, Exorcism can only be cast on Undead or Demon targets
-            useCustom = SAO.IsProject(SAO.ERA + SAO.TBC),
-            custom = {
-                isActivated = function(bucket, state)
-                    state.canAttack = UnitCanAttack("player", "target");
-                    if not canaccessvalue(state.canAttack) then
-                        state.canAttack = true; -- In doubt, assume we can attack the target
-                    end
-
-                    local creatureType = select(2, UnitCreatureType("target"));
-                    if canaccessvalue(creatureType) then
-                        state.isDemonOrUndead = creatureType == 3 or creatureType == 6; -- 3 = Demon, 6 = Undead
-                    else
-                        state.isDemonOrUndead = false; -- In doubt, assume the target is neither Demon nor Undead
-                    end
-
-                    state.isAlive = not UnitIsDead("target")
-                    if not canaccessvalue(state.isAlive) then
-                        state.isAlive = true; -- In doubt, assume the target is alive
-                    end
-
-                    return state.canAttack and state.isDemonOrUndead and state.isAlive;
-                end,
-                events = {
-                    ["PLAYER_TARGET_CHANGED"] = function(bucket, state)
-                        SAO:Trace(Module, "Target changed, updating Exorcism custom variable");
-                        local isActivated = bucket.custom.isActivated(bucket, state);
-                        bucket:setCustom(isActivated);
-                    end,
-                    [{"UNIT_HEALTH", "target"}] = function(bucket, state, unitID)
-                        if canaccessvalue(UnitIsDead("target")) and UnitIsDead("target") then
-                            SAO:Trace(Module, "Target died, resetting Exorcism custom variable");
-                            state.isAlive = false;
-                            bucket:setCustom(false);
-                        end
-                    end,
-                    [{"UNIT_FACTION", "target"}] = function(bucket, state, unitID)
-                        SAO:Trace(Module, "Target faction changed, updating Exorcism custom variable");
-                        state.canAttack = UnitCanAttack("player", "target");
-                        if not canaccessvalue(state.canAttack) then
-                            state.canAttack = true; -- In doubt, assume we can attack the target
-                        end
-                        bucket:setCustom(state.canAttack and state.isDemonOrUndead and state.isAlive);
-                    end,
-                },
-            },
+            useCustom = SAO.IsProject(SAO.FOREVER + SAO.ERA + SAO.TBC),
+            custom = SAO.VariableHelpers.custom.createPropForExorcim(),
         }
     );
 end
@@ -193,7 +152,7 @@ local function useJudgementsOfThePure()
             requireTalent = true,
             combatOnly = true,
             buttons = {
-                default = { stacks = -1 },
+                default = { stacks = -1 }, -- -1 means 'buff missing'
                 [SAO.WRATH] = { judgementOfLight, judgementOfWisdom, judgementOfJustice },
                 [SAO.CATA] = judgement,
             }
@@ -213,7 +172,7 @@ local function useInfusionOfLight()
             "aura",
             {
                 talent = infusionOfLightTalent,
-                overlay = { texture = "daybreak", position = "Left + Right (Flipped)", option = { subText = SAO:RecentlyUpdated() } }, -- Updated 09-jul-2025
+                overlay = { texture = "daybreak", position = "Left + Right (Flipped)" },
                 buttons = { holyLight, divineLight, holyRadiance, default = { option = { isNative = true } } }, -- Buttons already glowing natively by the game client
             }
         );
@@ -239,6 +198,18 @@ local function useInfusionOfLight()
                 },
             }
         );
+
+        SAO:CreateEffect(
+            "infusion_of_light",
+            SAO.FOREVER,
+            infusionOfLightBuff1, -- @todo Check spell ID
+            "aura",
+            {
+                aka = 437063, -- @todo Check if this is the correct fallback for Infusion of Light (buff) in Forever
+                overlay = { texture = "daybreak", position = "Left + Right (Flipped)" },
+                -- button = holyLight,
+            }
+        );
     end
 end
 
@@ -257,12 +228,26 @@ local function useDaybreak()
             actionUsable = true,
             overlays = {
                 [SAO.CATA] = { texture = "daybreak", position = "Left + Right (Flipped)" },
-                [SAO.MOP_AND_ONWARD] = { texture = "eclipse_sun", position = "Top (CW)", scale = 0.8, level = 2, option = { subText = SAO:RecentlyUpdated() } }, -- Updated 09-jul-2025
+                [SAO.MOP_AND_ONWARD] = { texture = "eclipse_sun", position = "Top (CW)", scale = 0.8, level = 2 },
             },
             buttons = {
                 [SAO.CATA] = holyShock,
                 [SAO.MOP_AND_ONWARD] = { spellID = holyShock, option = { isNative = true } }, -- Button already glowing natively by the game client
             }
+        }
+    );
+end
+
+local function usePrayForLight()
+    SAO:CreateEffect(
+        "pray_for_light",
+        SAO.TITAN,
+        righteousness,
+        "aura",
+        {
+            action = prayForLight,
+            actionUsable = true,
+            button = { stacks = 5, spellID = prayForLight },
         }
     );
 end
@@ -393,6 +378,142 @@ local function useArtOfWar()
     end
 end
 
+local unsealedWrathEchoes = {
+    { spellID = 1311703, color = { 242, 77, 12 } }, -- Echo of Command
+    { spellID = 1311701, color = { 144, 42, 4 } }, -- Echo of Fury
+    { spellID = 1311704, color = { 190, 195, 191 } }, -- Echo of Righteousness
+    { spellID = 1311705, color = { 122, 95, 74 } }, -- Echo of Justice
+    { spellID = 1328198, color = { 213, 155, 95 } }, -- Echo of Light
+    { spellID = 1328206, color = { 36, 150, 214 } }, -- Echo of Wisdom
+};
+local appliedUnsealedWrathOptions = {};
+
+local function updateUnsealedWrathOptions(spellID, value)
+    local options = SAO:GetOverlayOptions(spellID);
+    local minStacks;
+    if type(value) == 'string' then
+        minStacks = tonumber(value:match("^min_stacks:([1-3])$"));
+    end
+    if value ~= false and not minStacks then
+        SAO:Error(Module, "Invalid Unsealed Wrath stack option for "..spellID..": "..tostring(value));
+    end
+    local appliedValue = minStacks or false;
+    local changed = appliedUnsealedWrathOptions[spellID] ~= appliedValue;
+    appliedUnsealedWrathOptions[spellID] = appliedValue;
+    for stacks = 1, 3 do
+        options[stacks] = minStacks ~= nil and stacks >= minStacks;
+    end
+
+    return changed;
+end
+
+local function useUnsealedWrath()
+    if not SAO.IsProject(SAO.FOREVER) then
+        return;
+    end
+
+    for _, echo in ipairs(unsealedWrathEchoes) do
+        local options = SAO:GetOverlayOptions(echo.spellID);
+        if options then --[[DEV_ONLY]]
+            updateUnsealedWrathOptions(echo.spellID, options[0]);
+        else --[[BEGIN_DEV_ONLY]]
+            SAO:Error(Module, "No overlay options found for "..echo.spellID);
+        end --[[END_DEV_ONLY]]
+
+        local overlays = {};
+
+        local addEchoOverlay = function(stacks, texture, desaturate, color, alpha, text, levelOffset, key)
+            tinsert(overlays, {
+                stacks = stacks,
+                option = false,
+                texture = texture, position = "Top", key = (key or "base"),
+                desaturate = desaturate, color = color, alpha = alpha,
+                text = text, level = SAO.Constants.DefaultLevel + (levelOffset or 0),
+            });
+        end
+
+        -- Select mode for displaying overlays:
+        -- 1 = Denounce texture for all echoes
+        -- 2 = Denounce texture with full recolor, one color per echo
+        -- 3 = Denounce base texture + Recolored Sword
+        local mode = 3;
+
+        for stacks = 1, 3 do
+            if mode == 1 then
+                addEchoOverlay(stacks, "denounce", false);
+            elseif mode == 2 then
+                addEchoOverlay(stacks, "denounce", true, echo.color);
+            elseif mode == 3 then
+                -- Denounce Sword is before, because if the aura becomes non-secret, only the last one is displayed
+                -- And the full Denounce overlay is more important than the Sword only
+                addEchoOverlay(stacks, "denounce_sword", true, echo.color, 222, false, 2, "highlight");
+                addEchoOverlay(stacks, "denounce", false);
+            else
+                SAO:Error(Module, "Invalid overlay mode", tostring(mode));
+            end
+        end
+
+        SAO:CreateEffect(
+            "unsealed_wrath_"..echo.spellID,
+            SAO.FOREVER,
+            echo.spellID,
+            "aura",
+            { talent = 1310735, overlays = overlays }
+        );
+    end
+end
+
+local function alignUnsealedWrathOptions(echoOptions, values, widestLabel)
+    if #echoOptions == 0 then
+        return;
+    end
+
+    local dropdown = echoOptions[1].dropdown;
+    local dropdownText = _G[dropdown:GetName().."Text"];
+    local measure = dropdown:CreateFontString(nil, "ARTWORK");
+    measure:SetFontObject(dropdownText:GetFontObject());
+    measure:Hide();
+    local dropdownWidth = 0;
+    for _, value in ipairs(values) do
+        measure:SetText(value.text);
+        dropdownWidth = math.max(dropdownWidth, measure:GetStringWidth());
+    end
+    dropdownWidth = ceil(dropdownWidth + 30);
+
+    for _, option in ipairs(echoOptions) do
+        option.dropdown:ClearAllPoints();
+        option.dropdown:SetPoint("TOP", option.checkbox, "TOP", 0, 4);
+        option.dropdown:SetPoint("LEFT", option.checkbox.Text, "LEFT", widestLabel - 12, 0);
+        UIDropDownMenu_SetWidth(option.dropdown, dropdownWidth);
+    end
+end
+
+local function loadUnsealedWrathOptions(self)
+    if not SAO.IsProject(SAO.FOREVER) then
+        return;
+    end
+
+    local values = {};
+    for stacks = 1, 3 do
+        local text = stacks < 3 and SAO:NbStacks(stacks, 3) or SAO:NbStacks(stacks);
+        tinsert(values, { value = "min_stacks:"..stacks, text = text, width = 4 });
+    end
+    local echoOptions = {};
+    local widestLabel = 0;
+    for _, echo in ipairs(unsealedWrathEchoes) do
+        local spellID = echo.spellID;
+        local checkbox, dropdown = self:AddOverlayOption(spellID, spellID, 0, nil, {
+            values = values,
+            onChange = function(value) return updateUnsealedWrathOptions(spellID, value); end,
+        }, 3);
+        if checkbox and dropdown then
+            tinsert(echoOptions, { checkbox = checkbox, dropdown = dropdown });
+            widestLabel = math.max(widestLabel, checkbox.Text:GetStringWidth());
+        end
+    end
+    alignUnsealedWrathOptions(echoOptions, values, widestLabel);
+end
+
 local function useSupplication()
     SAO:CreateEffect(
         "supplication",
@@ -457,17 +578,23 @@ local function registerClass(self)
     useArtOfWar();
     useDivinePurpose();
     useDivineCrusader(); -- T16 4pc
+    usePrayForLight(); -- Titan Reforged: Wrath
+    useUnsealedWrath();
 
     -- Passive abilities
     useSupplication();
 
     -- Talents
     useSelflessHealer();
+
+    -- Enchantments
+    SAO:CreateRevelationEffect("revelation_paladin", 1323419); -- 1323419 Paladin buff
+    SAO:CreateInsightEffect("insight_paladin");
+    SAO:CreateCrusaderEffect();
 end
 
 local function loadOptions(self)
-    self:AddEyeOfGruulOverlayOption(37723); -- 37723 = Paladin buff
-    self:AddSoulPreserverOverlayOption(60513); -- 60513 = Paladin buff
+    loadUnsealedWrathOptions(self);
 end
 
 SAO.Class["PALADIN"] = {

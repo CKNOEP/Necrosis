@@ -15,15 +15,22 @@ local GetSpellTabInfo = GetSpellTabInfo
 local GetTalentInfo = GetTalentInfo
 local GetTalentTabInfo = GetTalentTabInfo
 local GetTime = GetTime
+local RunNextFrame = RunNextFrame
 local UnitAura = UnitAura
 local UnitClassBase = UnitClassBase
 
 local GetAuraDataBySpellName = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
 local GetPlayerAuraBySpellID = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+local GetUnitAuraInstanceIDs = C_UnitAuras and C_UnitAuras.GetUnitAuraInstanceIDs
+local GetAuraDataByAuraInstanceID = C_UnitAuras and C_UnitAuras.GetAuraDataByAuraInstanceID
+
+local canUseModernTalentAPI = not SAO.IsTitan() -- Enforce using legacy talent API for Titan Reforged: Wrath
 
 local GetNumSpecializationsForClassID = C_SpecializationInfo and C_SpecializationInfo.GetNumSpecializationsForClassID
 local GetSpecializationInfo = C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo
+if canUseModernTalentAPI then
       GetTalentInfo = C_SpecializationInfo and C_SpecializationInfo.GetTalentInfo or GetTalentInfo
+end
 
 local IsEquippedItem = C_Item and C_Item.IsEquippedItem
 
@@ -42,7 +49,11 @@ function SAO:Warn(prefix, msg, ...)
 end
 
 function SAO:Info(prefix, msg, ...)
-    print(WrapTextInColor(ShortAddonName.." -"..prefix.."- "..msg, LIGHTBLUE_FONT_COLOR), ...);
+    if true then --[[BEGIN_DEV_ONLY]]
+        print(WrapTextInColor(ShortAddonName.." -"..prefix.."- "..msg, LIGHTBLUE_FONT_COLOR), ...);
+        return;
+    end --[[END_DEV_ONLY]]
+    print(WrapTextInColor(ShortAddonName..": "..msg, LIGHTBLUE_FONT_COLOR), ...);
 end
 
 function SAO:HasDebug()
@@ -121,13 +132,22 @@ function SAO:ReportUnknownEffect(prefix, spellID, texture, positions, scale, r, 
     end
 end
 
+-- Get the value of debugstack(), split it line by line, then DevTools_Dump over the list of splitted lines
+function SAO:PrintDebugStack()
+    local stackLines = {};
+    for line in string.gmatch(debugstack(), "[^\n]+") do
+        tinsert(stackLines, line);
+    end
+    DevTools_Dump(stackLines);
+end
+
 --[[
     Global Cooldown
 ]]
 
 -- Get the Global Cooldown duration
 function SAO:GetGCD()
-    if self.IsEra() or self.IsTBC() then
+    if self.IsForever() or self.IsEra() or self.IsTBC() then
         -- Most spells and abilities incur a 1.5-second Global Cooldown
         -- Some spells and abilities incur a 1-second cooldown, such as Shaman totems or most Rogue abilities
         -- But these are very hard to detect, requiring to catch the last spell/ability which triggered the GCD
@@ -275,7 +295,8 @@ end
 
 -- Returns the number of stacks of a player aura by spellID, or nil if the aura is not present
 -- Also returns the auraInstanceID if available, nil otherwise
-function SAO:GetPlayerAuraStacksBySpellID(id)
+function SAO:GetPlayerAuraStacksBySpellID(id, includeAka)
+    -- Find direct spell ID
     if GetPlayerAuraBySpellID then
         local aura = GetPlayerAuraBySpellID(id);
         if aura then
@@ -287,7 +308,42 @@ function SAO:GetPlayerAuraStacksBySpellID(id)
             return count, nil;
         end
     end
+
+    -- Not found yet, try with AKAs if wanted
+    if includeAka then
+        for _, akaSpellID in ipairs(SAO:GetAkaSpellIDsByEffectSpellID(id) or {}) do
+            local aura, auraInstanceID = SAO:GetPlayerAuraStacksBySpellID(akaSpellID, false); -- false to avoid infinite recursion
+            if aura then
+                return aura, auraInstanceID;
+            end
+        end
+    end
+
+    -- Really not found at all
     return nil, nil;
+end
+
+-- Identiical to SAO:GetPlayerAuraStacksBySpellID but for any unit and with a specific filter string
+function SAO:GetUnitAuraStacksBySpellID(unit, filter, spellID, includeAka)
+    assertsafe(GetUnitAuraInstanceIDs and GetAuraDataByAuraInstanceID, "GetUnitAuraStacksBySpellID can be called only if GetUnitAuraInstanceIDs and GetAuraDataByAuraInstanceID are available");
+    if not GetUnitAuraInstanceIDs then
+        return;
+    end
+
+    for _, id in ipairs(GetUnitAuraInstanceIDs(unit, filter, spellID) or {}) do
+        local aura = GetAuraDataByAuraInstanceID(unit, id);
+        if aura then
+            return aura.applications, id; -- Return the first aura available
+        end
+    end
+    if includeAka then
+        for _, akaSpellID in ipairs(SAO:GetAkaSpellIDsByEffectSpellID(spellID) or {}) do
+            local aura, auraInstanceID = SAO:GetUnitAuraStacksBySpellID(unit, filter, akaSpellID, false); -- false to avoid infinite recursion
+            if aura then
+                return aura, auraInstanceID;
+            end
+        end
+    end
 end
 
 function SAO:GetPlayerAuraDurationExpirationTimeBySpellIdOrName(spellIdOrName)
@@ -351,15 +407,15 @@ function SAO:GetTalentByName(talentName)
                 end
             end
         end
-    elseif C_SpecializationInfo and C_SpecializationInfo.GetTalentInfo then
+    elseif C_SpecializationInfo and C_SpecializationInfo.GetTalentInfo and canUseModernTalentAPI then
         -- Revamped pre-MoP talent API (introduced in Classic Era patch 1.15.8)
-        assert(GetTalentInfo == C_SpecializationInfo.GetTalentInfo);
+        assertsafe(GetTalentInfo == C_SpecializationInfo.GetTalentInfo, "GetTalentInfo must be equal to C_SpecializationInfo.GetTalentInfo for the Classic pre-MoP talent API");
         for tab = 1, GetNumTalentTabs() do
             local nbTabs = GetNumTalents(tab)
             for index = 1, nbTabs do
                 local talentInfo = GetTalentInfo({ specializationIndex = tab, talentIndex = index });
                 if talentInfo and talentInfo.name == talentName then
-                    local rank = talentInfo.selected and 1 or 0; -- Use talentInfo.known, if .selected is unreliable
+                    local rank = talentInfo.rank;
                     local maxRank = talentInfo.maxRank;
                     return rank, maxRank, tab, index;
                 end
@@ -389,11 +445,11 @@ function SAO:GetNbTalentPoints(i, j)
     if self.IsProject(SAO.MOP_AND_ONWARD) then
         local talentInfo = GetTalentInfo({ tier=i, column=j });
         return talentInfo and talentInfo.selected and 1 or 0;
-    elseif C_SpecializationInfo and C_SpecializationInfo.GetTalentInfo then
+    elseif C_SpecializationInfo and C_SpecializationInfo.GetTalentInfo and canUseModernTalentAPI then
         -- Revamped pre-MoP talent API
-        assert(GetTalentInfo == C_SpecializationInfo.GetTalentInfo);
+        assertsafe(GetTalentInfo == C_SpecializationInfo.GetTalentInfo, "GetTalentInfo must be equal to C_SpecializationInfo.GetTalentInfo for the Classic pre-MoP talent API");
         local talentInfo = GetTalentInfo({ specializationIndex = i, talentIndex = j });
-        return talentInfo and talentInfo.rank and 1 or 0;
+        return talentInfo and talentInfo.rank or 0;
     else
         -- Legacy code
         return (select(5, GetTalentInfo(i, j)));
@@ -614,7 +670,7 @@ local function getFromDescription(from)
     end
 end
 
-function SAO:RegisterEventHandler(handler, event, from)
+function SAO:RegisterEventHandler(handler, event, from, unitTarget)
     --[[BEGIN_DEV_ONLY]]
     if false or -- Uncomment one of the following events to see how performance is affected
 --    event == "COMBAT_LOG_EVENT_UNFILTERED" or
@@ -624,7 +680,7 @@ function SAO:RegisterEventHandler(handler, event, from)
         return;
     end
     --[[END_DEV_ONLY]]
-    if event == "COMBAT_LOG_EVENT_UNFILTERED" and SAO.IsRetail() then
+    if event == "COMBAT_LOG_EVENT_UNFILTERED" and (SAO.IsForever() or SAO.IsRetail()) then
         -- CLEU forbidden in Retail since Midnight
         SAO:Warn(Module, "Skipping forbidden CLEU registration in Retail for "..getHandlerName(handler)..getFromDescription(from));
         return;
@@ -636,16 +692,25 @@ function SAO:RegisterEventHandler(handler, event, from)
         eventHandlers[event] = {};
     end
     table.insert(eventHandlers[event], handler);
+    if unitTarget and handler.RegisterUnitEvent then
+        handler:RegisterUnitEvent(event, unitTarget);
+    else
+        handler:RegisterEvent(event);
+    end
     handler:RegisterEvent(event);
     SAO:Debug(Module, "Handling event "..tostring(event).." for "..getHandlerName(handler)..getFromDescription(from));
 end
 
-function SAO:UnregisterEventHandler(handler, event, from)
+function SAO:UnregisterEventHandler(handler, event, from, unitTarget)
     local found = false;
     for i, h in ipairs(eventHandlers[event] or {}) do
         if h == handler then
             table.remove(eventHandlers[event], i);
-            handler:UnregisterEvent(event);
+            if unitTarget and handler.UnregisterUnitEvent then
+                handler:UnregisterUnitEvent(event, unitTarget);
+            else
+                handler:UnregisterEvent(event);
+            end
             SAO:Debug(Module, "Un-handling event "..tostring(event).." for "..getHandlerName(handler)..getFromDescription(from));
             found = true;
             break;
@@ -692,6 +757,18 @@ function SAO:ExecutePendingOperations(category)
         operations.executing = nil;
         pendingOperations[category] = {};
     end --[[DEV_ONLY]]
+end
+
+function SAO:RunNextFrame(func)
+    if type(func) ~= "function" then
+        self:Error(Module, "Invalid function passed to RunNextFrame: "..tostring(func)); --[[DEV_ONLY]]
+        return;
+    end
+    if RunNextFrame then
+        RunNextFrame(func);
+    else
+        C_Timer.After(0, function() func(); end);
+    end
 end
 
 --[[

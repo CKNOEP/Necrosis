@@ -42,14 +42,14 @@ local function transferOption(db, classFile, optionType, oldAuraID, oldNodeID, n
     end
 end
 
--- Forcefully disable an option from the database, even if the player had enabled it
-local function retrogradeOption(db, classFile, optionType, auraID, nodeID)
-    db.classes[classFile][optionType][auraID][nodeID] = false;
+-- Forcefully overwrite an option from the database, even if the player had defined it
+local function overwriteOption(db, classFile, optionType, auraID, nodeID, value)
+    db.classes[classFile][optionType][auraID][nodeID] = value;
 end
 
 -- Promote an option from bool to string
 local function promoteOptionFromBoolToString(db, classFile, optionType, auraID, nodeID)
-    if db.classes[classFile][optionType][auraID][nodeID] == true and SAO.defaults.classes[classFile][optionType][auraID][nodeID] then
+    if db.classes[classFile][optionType][auraID][nodeID] == true and type(SAO.defaults.classes[classFile][optionType][auraID][nodeID]) == 'string' then
         db.classes[classFile][optionType][auraID][nodeID] = SAO.defaults.classes[classFile][optionType][auraID][nodeID];
     end
 end
@@ -137,7 +137,7 @@ local migrations = {
         -- Shaman's Lava Burst glowing button should be disabled by default starting from Mists of Pandaria
         if SAO.IsProject(SAO.MOP_AND_ONWARD) then
             local lavaBurst = 51505;
-            retrogradeOption(db, "SHAMAN", "glow", lavaBurst, lavaBurst);
+            overwriteOption(db, "SHAMAN", "glow", lavaBurst, lavaBurst, false);
         end
     end},
 
@@ -146,6 +146,64 @@ local migrations = {
         if SAO.IsProject(SAO.ERA + SAO.TBC + SAO.WRATH) then
             local elemantalFocus = 16246;
             promoteOptionFromBoolToString(db, "SHAMAN", "alert", elemantalFocus, 0);
+        end
+    end},
+
+    {"2.8.7", function(db)
+        -- During Forever Beta, at some point Druid's Omen of Clarity used the wrong node ID for its alert
+        if SAO.IsProject(SAO.FOREVER + SAO.RETAIL) then
+            local omenOfClarity = 16870;
+            transferOption(db, "DRUID", "alert", omenOfClarity, -1, omenOfClarity, 0);
+            overwriteOption(db, "DRUID", "alert", omenOfClarity, -1, nil);
+        end
+    end},
+
+    {"2.9.0", function(db)
+        -- Mage's Frozen debuff should be enabled by default in Forever
+        if SAO.IsProject(SAO.FOREVER) then
+            local frozenDebuff = 5276; -- Representative of spells triggering Frozen effect
+            overwriteOption(db, "MAGE", "alert", frozenDebuff, 0, true);
+        end
+    end},
+
+    {"3.0.0", function(db)
+        -- Initialize new alert's countdown options from former alert's timer option
+        if type(db.alert.timer) ~= "nil" then
+            db.alert.countdown = { visual = db.alert.timer, text = 0 };
+            db.alert.timer = nil;
+        end
+    end},
+
+    {"3.1.3", function(db)
+        -- In Forever, copy Mage's Heating Up's [0] spell alert option to [3], unless [3] is already set
+        if SAO.IsForever() then
+            local spellID = 400625; -- Heating Up (Forever)
+            transferOption(db, "MAGE", "alert", spellID, 0, spellID, 3);
+        end
+    end},
+
+    {"3.2.0", function(db)
+        if SAO.IsForever() then
+            local commandSpellID = 1311703; -- Echo of Command represented all echoes
+            local commandOption = db.classes["PALADIN"]["alert"][commandSpellID];
+            local mustTransferCommand = commandOption and type(commandOption[3]) == 'boolean' and type(commandOption[1]) == 'nil';
+            -- Testing "type(commandOption[3]) == 'boolean' and type(commandOption[1]) == 'nil'" ensures the player is transitioning from pre-3.2.0 to post-3.2.0
+            -- Very first installation: commandOption[3] is nil -> mustTransferCommand = false
+            -- First run after a pre-3.2.0 installation: commandOption[3] is either true or false, and type(commandOption[1]) is 'nil' -> mustTransferCommand = true
+            -- Any run after a post-3.2.0: commandOption[3] is either true or false, and type(commandOption[1]) is 'boolean' -> mustTransferCommand = false
+            print("mustTransferCommand:", mustTransferCommand)
+            if mustTransferCommand then
+                local hadCommand = commandOption[3];
+                if hadCommand then
+                    -- Nothing to do: the copy of default values have already set the correct values to all echoes
+                else
+                    local echoes = { 1311703, 1311701, 1311704, 1311705, 1328198, 1328206 };
+                    for _, spellID in ipairs(echoes) do
+                        overwriteOption(db, "PALADIN", "alert", spellID, 0, false);
+                    end
+                end
+                overwriteOption(db, "PALADIN", "alert", commandSpellID, 3, nil);
+            end
         end
     end},
 }
@@ -171,12 +229,21 @@ function SAO.LoadDB(self)
     if (type(db.alert.scale) == "nil") then
         db.alert.scale = 1;
     end
-    if (type(db.alert.timer) == "nil") then
-        db.alert.timer = 1;
+    if (type(db.alert.center) == "nil") then
+        db.alert.center = {};
+    end
+    if (type(db.alert.center.x) == "nil") then
+        db.alert.center.x = 0;
+    end
+    if (type(db.alert.center.y) == "nil") then
+        db.alert.center.y = 0;
+    end
+    if (type(db.alert.timer) == "nil" and type(db.alert.countdown) == "nil") then
+        db.alert.countdown = { visual = 1, text = 0 };
     end
     if (type(db.alert.sound) == "nil") then
         -- Enable sound by default in Cataclysm, where the "PowerAura" sound effect was added
-        db.alert.sound = self.IsProject(SAO.CATA_AND_ONWARD) and 1 or 0;
+        db.alert.sound = self.IsProject(SAO.FOREVER + SAO.CATA_AND_ONWARD) and 1 or 0;
     end
 
     if not db.glow then

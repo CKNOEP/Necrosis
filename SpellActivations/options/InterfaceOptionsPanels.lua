@@ -57,8 +57,8 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
         end
     end
 
-    -- local mustDisableGlowForEveryone = SAO.IsRetail() or SAO.IsForever(); -- There are no viable glowing buttons alternatives in Retail or Forever, for now
-    local mustDisableGlowForEveryone = false; -- Re-enable glowing buttons for everyone when issues are fixed
+    local mustDisableGlowForEveryone = false; -- Re-enable glowing buttons for everyone
+    -- mustDisableGlowForEveryone = true; -- Uncomment this to disable glowing buttons from options
     if not shutdownCategory and mustDisableGlowForEveryone then
         SpellActivationOverlayOptionsPanel.glowOff:Show();
     else
@@ -112,6 +112,8 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
                 else
                     optimizedForText = SAO:optimizedFor(WrapTextInColorCode(BNET_FRIEND_TOOLTIP_WOW_CLASSIC, "ffff0000"));
                 end
+            elseif xSaoBuild == "forever" then
+                optimizedForText = SAO:optimizedFor(string.format(CATALOG_SHOP_WOW_FLAVOR_MODERN, addonBuild));
             else
                 optimizedForText = SAO:optimizedFor(string.format(BNET_FRIEND_ZONE_WOW_CLASSIC, addonBuild));
             end
@@ -187,13 +189,16 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
     opacitySlider.initialValue = SpellActivationOverlayDB.alert.opacity;
     opacitySlider:SetValue(opacitySlider.initialValue);
     opacitySlider.ApplyValueToEngine = function(self, value)
+        local wasEnabled = SpellActivationOverlayDB.alert.enabled;
         SpellActivationOverlayDB.alert.opacity = value;
         SpellActivationOverlayDB.alert.enabled = value > 0;
-        SAO:ApplySpellAlertOpacity();
+        SAO:ApplySpellAlertOpacity(SpellActivationOverlayDB.alert.enabled ~= wasEnabled);
     end
 
+    local scaleOffsetText = SAO:scaleOffset();
+
     local scaleSlider = SpellActivationOverlayOptionsPanelSpellAlertScaleSlider;
-    scaleSlider.Text:SetText("Spell Alert Scale");
+    scaleSlider.Text:SetText(scaleOffsetText[1]);
     _G[scaleSlider:GetName().."Low"]:SetText(SMALL);
     _G[scaleSlider:GetName().."High"]:SetText(LARGE);
     scaleSlider:SetMinMaxValues(0.25, 2.5);
@@ -206,7 +211,7 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
     end
 
     local offsetSlider = SpellActivationOverlayOptionsPanelSpellAlertOffsetSlider;
-    offsetSlider.Text:SetText("Spell Alert Offset");
+    offsetSlider.Text:SetText(scaleOffsetText[2]);
     _G[offsetSlider:GetName().."Low"]:SetText(NEAR);
     _G[offsetSlider:GetName().."High"]:SetText(FAR);
     offsetSlider:SetMinMaxValues(-200, 400);
@@ -218,21 +223,68 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
         SAO:ApplySpellAlertGeometry();
     end
 
-    local timerSlider = SpellActivationOverlayOptionsPanelSpellAlertTimerSlider;
-    timerSlider.Text:SetText("Spell Alert Progressive Timer");
-    _G[timerSlider:GetName().."Low"]:SetText(DISABLE);
-    _G[timerSlider:GetName().."High"]:SetText(ENABLE);
-    timerSlider:SetMinMaxValues(0, 1);
-    timerSlider:SetValueStep(1);
-    timerSlider.initialValue = SpellActivationOverlayDB.alert.timer;
-    timerSlider:SetValue(timerSlider.initialValue);
-    timerSlider.ApplyValueToEngine = function(self, value)
-        SpellActivationOverlayDB.alert.timer = value;
+    local xyCenterText = SAO:xyCenter();
+
+    local directions = SAO:directions();
+
+    local suffixNew = " ("..WrapTextInColorCode(SAO:new(), "FFFF8000")..")";
+
+    local xCenterSlider = SpellActivationOverlayOptionsPanelSpellAlertXCenterSlider;
+    xCenterSlider.Text:SetText(xyCenterText[1]..suffixNew);
+    _G[xCenterSlider:GetName().."Low"]:SetText(directions[3]);
+    _G[xCenterSlider:GetName().."High"]:SetText(directions[4]);
+    xCenterSlider:SetMinMaxValues(-512, 512);
+    xCenterSlider:SetValueStep(1);
+    xCenterSlider.initialValue = SpellActivationOverlayDB.alert.center.x;
+    xCenterSlider:SetValue(xCenterSlider.initialValue);
+    xCenterSlider.ApplyValueToEngine = function(self, value)
+        SpellActivationOverlayDB.alert.center.x = value;
+        SAO:ApplySpellAlertGeometry();
+    end
+
+    local yCenterSlider = SpellActivationOverlayOptionsPanelSpellAlertYCenterSlider;
+    yCenterSlider.Text:SetText(xyCenterText[2]..suffixNew);
+    _G[yCenterSlider:GetName().."Low"]:SetText(directions[2]);
+    _G[yCenterSlider:GetName().."High"]:SetText(directions[1]);
+    yCenterSlider:SetMinMaxValues(-384, 384);
+    yCenterSlider:SetValueStep(1);
+    yCenterSlider.initialValue = SpellActivationOverlayDB.alert.center.y;
+    yCenterSlider:SetValue(yCenterSlider.initialValue);
+    yCenterSlider.ApplyValueToEngine = function(self, value)
+        SpellActivationOverlayDB.alert.center.y = value;
+        SAO:ApplySpellAlertGeometry();
+    end
+
+    local countdownLabels = SAO:countdownLabels();
+
+    local visualCountdownSlider = SpellActivationOverlayOptionsPanelSpellAlertVisualCountdownSlider;
+    visualCountdownSlider.Text:SetText(countdownLabels[1]);
+    _G[visualCountdownSlider:GetName().."Low"]:SetText(DISABLE);
+    _G[visualCountdownSlider:GetName().."High"]:SetText(ENABLE);
+    visualCountdownSlider:SetMinMaxValues(0, 1);
+    visualCountdownSlider:SetValueStep(1);
+    visualCountdownSlider.initialValue = SpellActivationOverlayDB.alert.countdown.visual;
+    visualCountdownSlider:SetValue(visualCountdownSlider.initialValue);
+    visualCountdownSlider.ApplyValueToEngine = function(self, value)
+        SpellActivationOverlayDB.alert.countdown.visual = value;
+        SAO:ApplySpellAlertTimer();
+    end
+
+    local textCountdownSlider = SpellActivationOverlayOptionsPanelSpellAlertTextCountdownSlider;
+    textCountdownSlider.Text:SetText(countdownLabels[2]);
+    _G[textCountdownSlider:GetName().."Low"]:SetText(OFF);
+    _G[textCountdownSlider:GetName().."High"]:SetText(LARGE);
+    textCountdownSlider:SetMinMaxValues(0, 7);
+    textCountdownSlider:SetValueStep(0.1);
+    textCountdownSlider.initialValue = SpellActivationOverlayDB.alert.countdown.text;
+    textCountdownSlider:SetValue(textCountdownSlider.initialValue);
+    textCountdownSlider.ApplyValueToEngine = function(self, value)
+        SpellActivationOverlayDB.alert.countdown.text = value;
         SAO:ApplySpellAlertTimer();
     end
 
     local soundSlider = SpellActivationOverlayOptionsPanelSpellAlertSoundSlider;
-    soundSlider.Text:SetText("Spell Alert Sound Effect");
+    soundSlider.Text:SetText(ENABLE_SOUNDFX);
     _G[soundSlider:GetName().."Low"]:SetText(DISABLE);
     _G[soundSlider:GetName().."High"]:SetText(ENABLE);
     soundSlider:SetMinMaxValues(0, 1);
@@ -245,22 +297,28 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
     end
 
     local testButton = SpellActivationOverlayOptionsPanelSpellAlertTestButton;
-    testButton:SetText("Toggle Test");
-    testButton.fakeSpellID = 42;
+    testButton:SetText(SAO:toggleTestLabel());
+    testButton.fakeSpellID1 = 42;
+    testButton.fakeSpellID2 = 43;
+    testButton.fakeSpellID3 = 44;
     testButton.isTesting = false;
     local testTextureLeftRight = SAO.IsEra() and "echo_of_the_elements" or "imp_empowerment";
+    local testTextureOuter = "genericarc_02";
     local testTextureTop = SAO.IsEra() and "fury_of_stormrage" or "brain_freeze";
-    local testPositionTop = SAO.IsCata() and "Top (CW)" or "Top";
+    local testPositionTop = SAO.IsCata() and "Top (CW)" or "Top"; -- Brain Freeze is rotated in Cataclysm, compared to other flavors
     testButton.StartTest = function(self)
         if (not self.isTesting) then
             self.isTesting = true;
             -- Test with strata = "DIALOG" to see above the options panel itself
-            -- Test with level = 9999, slightly below the cap of 10000, to let overlay previews have priority about the Toggle Test feature
-            SAO:ActivateOverlay(0, self.fakeSpellID, SAO.TexName[testTextureLeftRight], "Left + Right (Flipped)", 1, 255, 255, 255, false, nil, GetTime()+5, false, { strata = "DIALOG", level = 9999 });
-            SAO:ActivateOverlay(0, self.fakeSpellID, SAO.TexName[testTextureTop]      , testPositionTop         , 1, 255, 255, 255, false, nil, GetTime()+5, false, { strata = "DIALOG", level = 9999 });
+            -- Test with level = 8999, below the range of 9000-10000, to let overlay previews have priority about the Toggle Test feature
+            SAO:ActivateOverlay(0, self.fakeSpellID1, SAO.TexName[testTextureLeftRight], "Left + Right (Flipped)", 1, 255, 255, 255, 255, false, nil, GetTime()+5, false, { strata = "DIALOG", level = 8999 });
+            SAO:ActivateOverlay(0, self.fakeSpellID2, SAO.TexName[testTextureOuter]    , "Left + Right (Flipped)", 1, 255, 255, 255, 255, false, nil, GetTime()+5, false, { strata = "DIALOG", level = 8999, outer = 1 });
+            SAO:ActivateOverlay(0, self.fakeSpellID3, SAO.TexName[testTextureTop]      , testPositionTop         , 1, 255, 255, 255, 255, false, nil, GetTime()+5, false, { strata = "DIALOG", level = 8999 });
             self.testTimerTicker = C_Timer.NewTicker(4.9, -- Ticker must be slightly shorter than overlay duration, to refresh it before losing it
             function()
-                SAO:RefreshOverlayTimer(self.fakeSpellID, GetTime()+5);
+                SAO:RefreshOverlayTimer(self.fakeSpellID1, GetTime()+5);
+                SAO:RefreshOverlayTimer(self.fakeSpellID2, GetTime()+5);
+                SAO:RefreshOverlayTimer(self.fakeSpellID3, GetTime()+5);
             end);
             -- Hack the frame to force full opacity even when out of combat
             SpellActivationOverlayFrame_SetForceAlpha1(true);
@@ -270,7 +328,9 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
         if (self.isTesting) then
             self.isTesting = false;
             self.testTimerTicker:Cancel();
-            SAO:DeactivateOverlay(self.fakeSpellID);
+            SAO:DeactivateOverlay(self.fakeSpellID1);
+            SAO:DeactivateOverlay(self.fakeSpellID2);
+            SAO:DeactivateOverlay(self.fakeSpellID3);
             -- Undo hack
             SpellActivationOverlayFrame_SetForceAlpha1(false);
         end
@@ -278,6 +338,7 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
     testButton:SetEnabled(SpellActivationOverlayDB.alert.enabled);
     -- Manually mark textures used for testing
     SAO:MarkTexture(testTextureLeftRight);
+    SAO:MarkTexture(testTextureOuter);
     SAO:MarkTexture(testTextureTop);
 
     local debugButton = SpellActivationOverlayOptionsPanelSpellAlertDebugButton;
@@ -354,8 +415,17 @@ local function okayFunc(self)
     local offsetSlider = SpellActivationOverlayOptionsPanelSpellAlertOffsetSlider;
     offsetSlider.initialValue = offsetSlider:GetValue();
 
-    local timerSlider = SpellActivationOverlayOptionsPanelSpellAlertTimerSlider;
-    timerSlider.initialValue = timerSlider:GetValue();
+    local xCenterSlider = SpellActivationOverlayOptionsPanelSpellAlertXCenterSlider;
+    xCenterSlider.initialValue = xCenterSlider:GetValue();
+
+    local yCenterSlider = SpellActivationOverlayOptionsPanelSpellAlertYCenterSlider;
+    yCenterSlider.initialValue = yCenterSlider:GetValue();
+
+    local visualCountdownSlider = SpellActivationOverlayOptionsPanelSpellAlertVisualCountdownSlider;
+    visualCountdownSlider.initialValue = visualCountdownSlider:GetValue();
+
+    local textCountdownSlider = SpellActivationOverlayOptionsPanelSpellAlertTextCountdownSlider;
+    textCountdownSlider.initialValue = textCountdownSlider:GetValue();
 
     local soundSlider = SpellActivationOverlayOptionsPanelSpellAlertSoundSlider;
     soundSlider.initialValue = soundSlider:GetValue();
@@ -374,7 +444,10 @@ local function cancelFunc(self)
     local opacitySlider = SpellActivationOverlayOptionsPanelSpellAlertOpacitySlider;
     local scaleSlider = SpellActivationOverlayOptionsPanelSpellAlertScaleSlider;
     local offsetSlider = SpellActivationOverlayOptionsPanelSpellAlertOffsetSlider;
-    local timerSlider = SpellActivationOverlayOptionsPanelSpellAlertTimerSlider;
+    local xCenterSlider = SpellActivationOverlayOptionsPanelSpellAlertXCenterSlider;
+    local yCenterSlider = SpellActivationOverlayOptionsPanelSpellAlertYCenterSlider;
+    local visualCountdownSlider = SpellActivationOverlayOptionsPanelSpellAlertVisualCountdownSlider;
+    local textCountdownSlider = SpellActivationOverlayOptionsPanelSpellAlertTextCountdownSlider;
     local soundSlider = SpellActivationOverlayOptionsPanelSpellAlertSoundSlider;
     local glowingButtonCheckbox = SpellActivationOverlayOptionsPanelGlowingButtons;
     local classOptions = SpellActivationOverlayOptionsPanel.classOptions;
@@ -383,7 +456,10 @@ local function cancelFunc(self)
         opacitySlider.initialValue,
         scaleSlider.initialValue,
         offsetSlider.initialValue,
-        timerSlider.initialValue,
+        xCenterSlider.initialValue,
+        yCenterSlider.initialValue,
+        visualCountdownSlider.initialValue,
+        textCountdownSlider.initialValue,
         soundSlider.initialValue,
         glowingButtonCheckbox.initialValue,
         classOptions.initialValue
@@ -397,20 +473,24 @@ local function defaultFunc(self)
         1, -- opacity
         1, -- scale
         0, -- offset
-        1, -- timer
-        SAO.IsCata() and 1 or 0, -- sound
+        0, -- x center
+        0, -- y center
+        1, -- visual countdown
+        0, -- text countdown
+        SAO.IsProject(SAO.FOREVER + SAO.CATA_AND_ONWARD) and 1 or 0, -- sound
         true, -- glow
         defaultClassOptions -- class options
     );
 end
 
-local function applyAllFunc(self, opacityValue, scaleValue, offsetValue, timerValue, soundValue, isGlowEnabled, classOptions)
+local function applyAllFunc(self, opacityValue, scaleValue, offsetValue, xCenterValue, yCenterValue, visualCountdownValue, textCountdownValue, soundValue, isGlowEnabled, classOptions)
     local opacitySlider = SpellActivationOverlayOptionsPanelSpellAlertOpacitySlider;
     opacitySlider:SetValue(opacityValue);
     if (SpellActivationOverlayDB.alert.opacity ~= opacityValue) then
+        local wasEnabled = SpellActivationOverlayDB.alert.enabled;
         SpellActivationOverlayDB.alert.opacity = opacityValue;
         SpellActivationOverlayDB.alert.enabled = opacityValue > 0;
-        SAO:ApplySpellAlertOpacity();
+        SAO:ApplySpellAlertOpacity(SpellActivationOverlayDB.alert.enabled ~= wasEnabled);
     end
 
     local geometryChanged = false;
@@ -429,14 +509,35 @@ local function applyAllFunc(self, opacityValue, scaleValue, offsetValue, timerVa
         geometryChanged = true;
     end
 
+    local xCenterSlider = SpellActivationOverlayOptionsPanelSpellAlertXCenterSlider;
+    xCenterSlider:SetValue(xCenterValue);
+    if (SpellActivationOverlayDB.alert.center.x ~= xCenterValue) then
+        SpellActivationOverlayDB.alert.center.x = xCenterValue;
+        geometryChanged = true;
+    end
+
+    local yCenterSlider = SpellActivationOverlayOptionsPanelSpellAlertYCenterSlider;
+    yCenterSlider:SetValue(yCenterValue);
+    if (SpellActivationOverlayDB.alert.center.y ~= yCenterValue) then
+        SpellActivationOverlayDB.alert.center.y = yCenterValue;
+        geometryChanged = true;
+    end
+
     if (geometryChanged) then
         SAO:ApplySpellAlertGeometry();
     end
 
-    local timerSlider = SpellActivationOverlayOptionsPanelSpellAlertTimerSlider;
-    timerSlider:SetValue(timerValue);
-    if (SpellActivationOverlayDB.alert.timer ~= timerValue) then
-        SpellActivationOverlayDB.alert.timer = timerValue;
+    local visualCountdownSlider = SpellActivationOverlayOptionsPanelSpellAlertVisualCountdownSlider;
+    visualCountdownSlider:SetValue(visualCountdownValue);
+    if (SpellActivationOverlayDB.alert.countdown.visual ~= visualCountdownValue) then
+        SpellActivationOverlayDB.alert.countdown.visual = visualCountdownValue;
+        SAO:ApplySpellAlertTimer();
+    end
+
+    local textCountdownSlider = SpellActivationOverlayOptionsPanelSpellAlertTextCountdownSlider;
+    textCountdownSlider:SetValue(textCountdownValue);
+    if (SpellActivationOverlayDB.alert.countdown.text ~= textCountdownValue) then
+        SpellActivationOverlayDB.alert.countdown.text = textCountdownValue;
         SAO:ApplySpellAlertTimer();
     end
 
@@ -528,8 +629,31 @@ end
 SpellActivationOverlayOptionsPanelMixin.optionsLoaded = false; -- Make sure we do not load the options panel twice
 function SpellActivationOverlayOptionsPanelMixin:OnShow()
     SAO:Trace(Module, "SpellActivationOverlayOptionsPanelMixin:OnShow called");
+
     if self.optionsLoaded then
         return;
+    end
+
+    if not self.defaultsButton then
+        self.defaultsButton = CreateFrame("Button", nil, self, "UIPanelButtonTemplate");
+
+        self.defaultsButton:SetSize(96, 22);
+        self.defaultsButton:SetText(SETTINGS_DEFAULTS);
+
+        self.defaultsButton:SetParent(self);
+        self.defaultsButton:ClearAllPoints();
+        self.defaultsButton:SetPoint("TOPRIGHT", self, "TOPRIGHT", -36, -16);
+
+        local options = {
+            callback = function()
+                SpellActivationOverlayOptionsPanel:default();
+            end
+        }
+        self.defaultsButton:SetScript("OnClick", function()
+            SAO:AskQuestion(SAO.QUESTIONS.RESET_SETTINGS, true, options);
+        end);
+
+        self.defaultsButton:Show();
     end
 
     for _, classDef in ipairs({ SAO.CurrentClass, SAO.SharedClass }) do -- Iteration may fail if CurrentClass is nil and SharedClass is not, but this shouldn't happen
@@ -570,8 +694,8 @@ if not iamNecrosis then
         end
 
         local mustDelayIfInCombat = false;
-        if SAO.IsMoP() then
-            -- In MoP, the options panel cannot be opened while in combat since Siege of Orgrimmar patch
+        if SAO.HasMidnightUI() then
+            -- Restrictions added in Midnight prevents from opening the options panel in combat
             local buildInfo = tonumber((select(2, GetBuildInfo())));
             mustDelayIfInCombat = buildInfo >= 68042; -- 68042 = first build number of MoP Classic SoO patch
         end

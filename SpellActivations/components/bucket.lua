@@ -15,11 +15,16 @@ local Module = "bucket"
 SAO.RegisteredBucketsByName = {}
 SAO.RegisteredBucketsBySpellID = {}
 
+SAO.MacroConditionGenerators = {}
+
+local inverseStacks = SAO.Constants.InverseAuraStacks
+local anyStacks = SAO.Constants.AnyAuraStacks
+
 -- List of displays, indexed by hash
 -- A stack count of zero means "for everyone"
 -- A stack count of non-zero means "for a specific number of stacks"
 SAO.Bucket = {
-    create = function(self, name, spellID)
+    create = function(self, name, spellID, optionIndex)
         local spellName = SAO:GetSpellName(spellID);
         local bucket = {
             name = name, -- Name should be unique amongst buckets
@@ -27,15 +32,22 @@ SAO.Bucket = {
             -- Spell ID is the main identifier to activate/deactivate visuals
             spellID = spellID,
 
+            -- Option index overrides the option which rules all displays
+            optionIndex = optionIndex, -- Default is nil, which means the option index is computed automatically from each display's hash
+
             -- Stack-agnostic means the bucket does not care about its number of stacks
-            stackAgnostic = true,
+            stackAgnostic = true, -- Default is true, meaning the bucket does not care about the number of stacks
+
+            -- Secret stacks means the number of stacks cannot be known exactly at all times
+            secretStacks = false, --  Default is false, meaning the bucket is not limited by secret stacks
+            displayHashesOfStacklessHashes = nil, -- Holds hashes for displays after removing their stack counts, nil if secretStacks is false
 
             -- Initially, nothing is displayed
-            displayedHash = nil,
-            currentHash = nil,
+            displayedHash = nil, -- If secretStacks is false, this is the direct displayed hash, otherwise it is the stackless displayed hash
+            currentHash = nil, -- Same comment as displayedHash
             hashCalculator = SAO.Hash:new(), -- Hash that reflects real state of the game
             hashCalculatorToApply = SAO.Hash:new(), -- Hash that holds virtual situation we want to display
-            -- hashCalculator and hashCalculatorToApply may differ if and only if there is an onAboutToApplyHash handler
+            -- hashCalculator and hashCalculatorToApply may differ if e.g. there is an onAboutToApplyHash handler, or if secretStacks is true
 
             -- Constant for more efficient debugging
             description = name.." ("..spellID..(spellName and (" = "..spellName) or "")..")",
@@ -63,18 +75,50 @@ SAO.Bucket = {
         end
     end,
 
-    getOrCreateDisplay = function(self, hash)
+    getOrCreateDisplay = function(self, hash, optionIndex)
         local created = false;
 
         if not self[hash.hash] then
-            self[hash.hash] = SAO.Display:new(self, hash.hash);
+            self[hash.hash] = SAO.Display:new(self, hash.hash, optionIndex);
 
-            -- Special case for aura stacks: detect if the bucket is stackAgnostic based on inserted displays
+            -- Update displayHashesOfStacklessHashes if the bucket tracks secret stacks
+            if self.secretStacks then
+                local stacklessHash = hash:toWithoutAuraStacks();
+                if self.displayHashesOfStacklessHashes[stacklessHash] == nil then
+                    self.displayHashesOfStacklessHashes[stacklessHash] = {};
+                end
+                table.insert(self.displayHashesOfStacklessHashes[stacklessHash], hash.hash);
+            end
+
+            -- Special case for aura stacks: detect if the bucket is stackAgnostic / secretStacks based on inserted displays
             if hash:hasAuraStacks() then
-                local stacks = hash:getAuraStacks();
-                if stacks and stacks > 0 then
-                    -- Having at least one positive display is enough to know the bucket cares about number of stacks
-                    self.stackAgnostic = false;
+                if self.stackAgnostic then
+                    local stacks = hash:getAuraStacks();
+                    if stacks and stacks > 0 then
+                        -- Having at least one positive display is enough to know the bucket cares about number of stacks
+                        self.stackAgnostic = false;
+                    end
+                end
+
+                if not self.secretStacks then
+                    local secrecy = SAO:IsSpellSecret(self.spellID);
+                    if type(secrecy) == 'number' and secrecy > 0 then
+                        -- Having at least one aura-bound display is enough to know the bucket is limited by secret stacks
+                        self.secretStacks = true;
+
+                        -- Initialize displayHashesOfStacklessHashes with existing hashes of already inserted displays, including the new one
+                        -- (the new display did not insert its hash earlier this method, because self.secretStacks was not true yet)
+                        self.displayHashesOfStacklessHashes = {};
+                        for displayHash, display in pairs(self) do
+                            if type(displayHash) == 'number' then
+                                local stacklessHash = SAO.Hash:new(displayHash):toWithoutAuraStacks();
+                                if self.displayHashesOfStacklessHashes[stacklessHash] == nil then
+                                    self.displayHashesOfStacklessHashes[stacklessHash] = {};
+                                end
+                                table.insert(self.displayHashesOfStacklessHashes[stacklessHash], displayHash);
+                            end
+                        end
+                    end
                 end
             end
 
@@ -89,9 +133,26 @@ SAO.Bucket = {
     -- If hash is not set, returns tru if any display is currently shown
     isDisplayed = function(self, hash)
         if hash then
+            if self.secretStacks then
+                hash = SAO.Hash:new(hash):toWithoutAuraStacks();
+            end
             return self.displayedHash == hash;
         else
             return self.displayedHash ~= nil;
+        end
+    end,
+
+    -- Set that the hash is currently displayed
+    -- Without secret stacks, this simply overwrites self.displayedHash
+    -- With secret stacks, this stores the stackless hash instead
+    setDisplayed = function(self, hash, visible)
+        if visible then
+            if self.secretStacks then
+                hash = SAO.Hash:new(hash):toWithoutAuraStacks();
+            end
+            self.displayedHash = hash;
+        else
+            self.displayedHash = nil;
         end
     end,
 
@@ -102,18 +163,40 @@ SAO.Bucket = {
         end
 
         local currentStacks = self.currentState.currentAuraStacks;
-        if not self.stackAgnostic and (currentStacks and currentStacks > 0) then
+        if not self.secretStacks and not self.stackAgnostic and (currentStacks and currentStacks > 0) then
             local hashForAnyStacks = self.hashCalculator:toAnyAuraStacks();
             if self[hashForAnyStacks] then
                 self[hashForAnyStacks]:refresh();
             end
         end
-        self[self.displayedHash]:refresh();
+
+        if self.secretStacks then
+            -- Iterate over all stackless secret hashes and refresh them
+            for _, displayHash in pairs(self.displayHashesOfStacklessHashes[self.displayedHash] or {}) do
+                self[displayHash]:refresh();
+            end
+        else
+            self[self.displayedHash]:refresh();
+        end
     end,
 
     checkCombat = function(self, inCombat)
         if self.displayedHash then
-            self[self.displayedHash]:checkCombat(inCombat);
+            if self.secretStacks then
+                for _, displayHash in pairs(self.displayHashesOfStacklessHashes[self.displayedHash] or {}) do
+                    self[displayHash]:checkCombat(inCombat);
+                end
+            else
+                self[self.displayedHash]:checkCombat(inCombat);
+            end
+        end
+    end,
+
+    checkOption = function(self)
+        for hash, display in pairs(self) do
+            if type(hash) == 'number' then
+                display:checkOption();
+            end
         end
     end,
 
@@ -123,6 +206,9 @@ SAO.Bucket = {
         if self.onAboutToApplyHash then
             -- Possibly change the hash about do be applied right before applying it
             alwaysRefresh = self.onAboutToApplyHash(self.hashCalculatorToApply);
+        end
+        if self.secretStacks then
+            self.hashCalculatorToApply.hash = self.hashCalculator:toWithoutAuraStacks();
         end
 
         if SAO:HasDebug() or SAO:HasTrace(Module) then
@@ -176,13 +262,27 @@ SAO.Bucket = {
 
         -- Get out if the hash to display is incomplete
         -- But get out *after* storing the new hash, in case someone wants to know the currently displayed hash (although this one is not 'displayed')
-        if not self.trigger:isFullyInformed() then
+        if (not self.secretStacks and not self.trigger:isFullyInformed())
+        or (self.secretStacks and not self.trigger:isFullyInformedExcept(SAO.TRIGGER_AURA))
+        then
             return;
         end
 
         local currentStacks = self.currentState.currentAuraStacks;
         local transitionOptions = { mimicPulse = true };
-        if self.stackAgnostic then
+        if self.secretStacks then
+            if self.displayedHash then
+                -- Hide all displays of displayHashesOfStacklessHashes[self.displayedHash]
+                for _, displayHash in pairs(self.displayHashesOfStacklessHashes[self.displayedHash] or {}) do
+                    self[displayHash]:hide();
+                end
+            end
+            -- Show all displays of displayHashesOfStacklessHashes[self.currentHash]
+            for _, displayHash in pairs(self.displayHashesOfStacklessHashes[self.currentHash] or {}) do
+                self[displayHash]:show(); -- Ignore transition options, we probably have no real opportunity for a transition
+            end
+        elseif self.stackAgnostic then
+            -- Stack-agnostic auras simply have an on/off switch, no need to track individual stacks
             if self.displayedHash == nil then
                 if self[self.currentHash] then
                     self[self.currentHash]:show();
@@ -196,7 +296,7 @@ SAO.Bucket = {
         else
             local hashForAnyStacks = self.hashCalculatorToApply:toAnyAuraStacks();
             if self.displayedHash == nil then -- Displayed aura was 'nil'
-                if currentStacks == nil or currentStacks == 0 then
+                if currentStacks == inverseStacks or currentStacks == anyStacks then
                     if self[self.currentHash] then
                         self[self.currentHash]:show();
                     end
@@ -210,7 +310,7 @@ SAO.Bucket = {
                 end
             else
                 local displayedStacks = SAO.Hash:new(self.displayedHash):getAuraStacks();
-                if displayedStacks == nil then -- Displayed aura was 'Absent'
+                if displayedStacks == inverseStacks then -- Displayed aura was 'Absent'
                     self[self.displayedHash]:hide();
                     if self[hashForAnyStacks] then
                         self[hashForAnyStacks]:show(transitionOptions);
@@ -218,8 +318,8 @@ SAO.Bucket = {
                     if currentStacks > 0 and self[self.currentHash] then
                         self[self.currentHash]:show(transitionOptions);
                     end
-                elseif displayedStacks == 0 then -- Displayed aura was 'Any'
-                    if currentStacks == nil then
+                elseif displayedStacks == anyStacks then -- Displayed aura was 'Any'
+                    if currentStacks == inverseStacks then
                         self[self.displayedHash]:hide();
                         if self[self.currentHash] then
                             self[self.currentHash]:show(transitionOptions);
@@ -230,7 +330,7 @@ SAO.Bucket = {
                         end
                     end
                 else -- Displayed aura was N, where N > 0
-                    if currentStacks == nil then -- Now displaying 'Absent'
+                    if currentStacks == inverseStacks then -- Now displaying 'Absent'
                         local displayedHash = self.displayedHash; -- Must backup because it may be overwritten during hide() call
                         if self[hashForAnyStacks] then
                             self[hashForAnyStacks]:hide();
@@ -239,7 +339,7 @@ SAO.Bucket = {
                         if self[self.currentHash] then
                             self[self.currentHash]:show(transitionOptions);
                         end
-                    elseif currentStacks == 0 then -- Now displaying 'Any'
+                    elseif currentStacks == anyStacks then -- Now displaying 'Any'
                         self[self.displayedHash]:hide();
                         if self[self.currentHash] then
                             -- Normally, we would not need to show() 'Any' because it should be currently shown
@@ -261,6 +361,28 @@ SAO.Bucket = {
                 end
             end
         end
+    end,
+
+    addMacroConditionGenerator = function(func) -- Static method, because this will be called before instantiating buckets
+        table.insert(SAO.MacroConditionGenerators, func);
+    end,
+
+    craftMacroCondition = function(self, hash)
+        if type(hash) == 'number' then
+            hash = SAO.Hash:new(hash); -- Convert numeric hash to a Hash object
+        end
+
+        local conditions = {};
+        for _, generator in ipairs(SAO.MacroConditionGenerators) do
+            local cond = generator(self, hash);
+            if cond ~= nil and cond ~= "" then
+                table.insert(conditions, cond);
+            end
+        end
+        if #conditions == 0 then
+            return nil;
+        end
+        return "["..table.concat(conditions, ",").."]";
     end,
 }
 
@@ -286,19 +408,20 @@ SAO.BucketManager = {
         end
     end,
 
-    addEffectOverlay = function(self, bucket, hash, overlay)
-        local display = bucket:getOrCreateDisplay(hash);
+    addEffectOverlay = function(self, bucket, overlay)
+        local hash = SAO.Hash:new(overlay.hash);
+        local display = bucket:getOrCreateDisplay(hash, bucket.optionIndex);
         display:addOverlay(overlay);
         display:setCombatOnly(overlay.combatOnly);
     end,
 
     addEffectButton = function(self, bucket, hash, button, combatOnly)
-        local display = bucket:getOrCreateDisplay(hash);
+        local display = bucket:getOrCreateDisplay(hash, bucket.optionIndex);
         display:addButton(button);
         display:setCombatOnly(combatOnly);
     end,
 
-    getOrCreateBucket = function(self, name, spellID)
+    getOrCreateBucket = function(self, name, spellID, optionIndex)
         if type(spellID) ~= 'number' then
             SAO:Warn(Module, "Creating a bucket for spellID "..tostring(spellID).." which is of type "..type(spellID).." instead of number")
         end
@@ -307,9 +430,13 @@ SAO.BucketManager = {
         local created = false;
 
         if not bucket then
-            bucket = SAO.Bucket:create(name, spellID);
+            bucket = SAO.Bucket:create(name, spellID, optionIndex);
             SAO.RegisteredBucketsBySpellID[spellID] = bucket;
             SAO.RegisteredBucketsByName[name] = bucket;
+
+            if SAO:IsAka(spellID) then --[[BEGIN_DEV_ONLY]]
+                SAO:Info(Module, "Creating a bucket for spellID "..tostring(spellID).." which is an a.k.a. of "..SAO:GetAkaEffectName(spellID));
+            end --[[END_DEV_ONLY]]
 
             -- Cannot guarantee we can track spell ID on Classic Era, but can always track spell name
             if SAO.IsEra() and not SAO:IsFakeSpell(spellID) then

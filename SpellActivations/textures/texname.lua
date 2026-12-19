@@ -22,6 +22,8 @@ local mapping =
     ["2851787"]	= "Demonic Core", 
     ["2888300"]	= "Demonic Core Green",
     ["511469"] 	= "Denounce",
+    -- Denounce with only the central sword visuals
+    ["30000007"] 	= "Denounce Sword",
     ["1057288"]	= "Echo of the Elements",
     ["450914"] 	= "Eclipse Moon",
     ["450915"] 	= "Eclipse Sun",
@@ -101,7 +103,7 @@ SAO.TextureFilenameFromFullname = {}
 for retailTexture, classicTexture in pairs(mapping) do
   -- For now, all textures are copied locally in the addon's texture folder
   local filename = classicTexture:gsub(" ", "_"):gsub("'", "");
-  local fullTextureName = "Interface\\AddOns\\SpellActivationOverlay\\textures\\"..filename;
+  local fullTextureName = "Interface\\AddOns\\"..AddonName.."\\SpellActivations\\textures\\"..filename;
   local retailNumber = tonumber(retailTexture, 10);
   if (
     (SAO.IsCata() and retailNumber <= 511469) -- Cataclysm game files embed textures up to (at least) 511469
@@ -112,7 +114,10 @@ for retailTexture, classicTexture in pairs(mapping) do
     or
     (SAO.IsForever() and retailNumber <= 2888300) -- Forever game files embed textures up to (at least) 2888300
   ) and
-    retailNumber ~= 450914 and retailNumber ~= 450915 then -- Eclipse textures in Cataclysm and Pandaria were different
+    retailNumber ~= 450914 and retailNumber ~= 450915 -- Eclipse textures in Cataclysm and Pandaria were different
+    and
+    retailNumber ~= 467696 -- Fulmination texture has been centered
+  then
     -- In this case, use texture embedded in game using its FileDataID, not from addon folder using a file path
     fullTextureName = retailTexture;
   end
@@ -149,7 +154,7 @@ end
 
 --[[BEGIN_DEV_ONLY]]
 
--- List fetched from bash: cd textures && ls -1 *.blp | cut -d. -f1 | tr 'A-Z' 'a-z' | sort | grep -vE '^(icon64|mask|maskzero|rkm128)$' | awk 'BEGIN{ print "local availableTextures = {" } {printf "  [\"%s\"] = true,\n", $0} END { print "}" }'
+-- List fetched from bash: cd textures && ls -1 *.blp | cut -d. -f1 | tr 'A-Z' 'a-z' | sort | grep -vE '^(icon64|mask|maskh|maskv|maskzero|rkm128)$' | awk 'BEGIN{ print "local availableTextures = {" } {printf "  [\"%s\"] = true,\n", $0} END { print "}" }'
 local availableTextures = {
   ["arcane_missiles"] = true,
   ["arcane_missiles_1"] = true,
@@ -161,6 +166,7 @@ local availableTextures = {
   ["blood_surge"] = true,
   ["brain_freeze"] = true,
   ["daybreak"] = true,
+  ["denounce_sword"] = true,
   ["echo_of_the_elements"] = true,
   ["eclipse_moon"] = true,
   ["eclipse_sun"] = true,

@@ -1,11 +1,437 @@
 ## SpellActivationOverlay Changelog
 
-#### v2.8.0-alpha (2026-10-xx)
+#### v3.2.3 (2026-12-19)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Vidget, KohtasLive and Narthe for suggesting spell alert shifts
+- xh43k, Ryders and neydiki for reporting the Overpower issue
+
+Bump in TOC file for Forever PTR
+
+Spell Alerts
+- Spell alerts can now be shifted from the center
+- This can be changed from the options panel: /sao
+- There are 2 new sliders: X Center and Y Center
+
+Bug Fixes
+- Warrior's Overpower could fail to trigger outside of Battle Stance (Forever)
+
+Miscellaneous
+- Texts related to spell alerts have been translated in the options panel
+- Previously, only a handful of texts were translated
+- Now, all texts should be translated, at least for spell alerts
+- Please report missing translations from the options panel, thank you :)
+
+#### v3.2.2 (2026-12-17)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Silenced24 and morgoth_dl for sending feedback about Unsealed Wrath
+
+New Spell Alert for Weapon Enchantment: Holy Strength a.k.a. Crusader (Forever)
+- Druid
+- Paladin
+- Rogue
+- Shaman
+- Warrior
+
+Updated Spell Alerts
+- Paladin's Unsealed Wrath coloring schemes have been re-designed (Forever)
+
+#### v3.2.1 (2026-12-15)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Takezow suggesting Lightning Bolt + Maelstrom Weapon and for giving hints
+- The Panda for suggesting and testing Lightning Bolt + Maelstrom Weapon
+
+Options Panel
+- The wording Paladin's Unsealed Wrath options are less confusing (Forever)
+
+New Glowing Button
+- Shaman's Lightning Bolt, at 5 stacks of Maelstrom Weapon (Forever)
+
+Bug Fixes
+- Warrior's Overpower no longer triggers before learning the ability (Forever)
+
+#### v3.2.0 (2026-12-14)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- starcrossedhero for the carrying Unsealed Wrath options. Legend!
+
+Updated Spell Alerts
+- Paladin's Unsealed Wrath options have been reworked (Forever)
+- By default, Echo of Command triggers at 3 stacks only
+- By default, all other echoes trigger at any stacks
+- As usual, settings are available from the options panel: /sao
+
+#### v3.1.6 (2026-12-12)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- NøxyS for the amazing tests and feedback on Ghostly Strike. Legend!
+
+Bug Fixes
+- Rogue's Ambush no longer glows when Ghostly Strike misses (Forever)
+- Rogue's Garrote no longer glows when Ghostly Strike misses (Forever)
+
+#### v3.1.5 (2026-12-11)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Rikkii, syred7, noxxyk, and omoparty for suggesting Ghostly Strike
+- NøxyS for feedback and tests on Ghostly Strike
+
+New Spell Alert
+- Rogue's Ghostly Strike (Forever)
+
+New Glowing Buttons
+- Rogue's Ambush, during Ghostly Strike (Forever)
+- Rogue's Garrote, during Ghostly Strike (Forever)
+
+Removed Spell Alert
+- Rogue's Cutthroat (Forever)
+
+#### v3.1.4 (2026-12-09)
+
+Options Panel
+- The 'Defaults' button is available once again
+
+New Spell Alert
+- Priest's Blackout (Forever)
+
+New Glowing Button
+- Priest's Shadowform (Forever)
+
+#### v3.1.3 (2026-12-02)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- mkdarker and vakos1 for suggesting Wit's End
+- DocZuluB for sharing feedback about Frostfire build
+- Fx for suggesting the dissociation between Heating Up stacks
+
+New Spell Alert
+- Mage's Wit's End (Forever)
+
+Updated Spell Alerts
+- Mage's Heating Up and Fingers of Frost stack a bit more nicely (Forever)
+- Mage's Heating Up now has an option for 1-2 and for 3 stacks (Forever)
+
+#### v3.1.2 (2026-11-30)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- danktuaryinc, Lulizarti and pickuperast for suggesting Insight
+
+New Spell Alert for Weapon Enchantment: Insight (Forever)
+- Druid
+- Hunter
+- Mage
+- Paladin
+- Priest
+- Shaman
+- Warlock
+
+Updated Spell Alerts
+- Revelation now uses a Gold color instead of pink
+
+#### v3.1.1 (2026-11-28)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Tachey for testing and sharing feedback about Overpower
+
+Bug Fixes
+- Warrior's Overpower should no longer have false positives (Forever)
+
+#### v3.1.0 (2026-11-26)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Sakouzw for his patience and kindness when testing Overpower
+- HugoDamore for fixing the Cat Form issue
+- hatemachine222 for reporting the sound issue
+
+New Spell Alert
+- Mage's Arcane Tunneling (Season of Discovery)
+- Warrior's Bloodthrill (Forever)
+
+New Glowing Button
+- Rogue's Shank (Forever)
+
+Updated Spell Alert
+- Warrior's Overpower is displayed in all stances (Forever)
+
+Updated Glowing Button
+- Warrior's Overpower glows in all stances (Forever)
+
+Bug Fixes
+- Druid's Omen of Clarity now displays correctly in Cat Form (Forever)
+- Mage's Clearcasting option now longer appears twice (Season of Discovery)
+- Warrior's Execute should no longer glow without a target (Forever)
+- Sounds should no longer cause issues during combat (Forever)
+
+Miscellaneous
+- Spell alerts fade out more smoothly after leaving combat
+- It was fading out from 100% to 50% in 0.2 second
+- It now fades out from 100% to 60% in 3 seconds
+
+#### v3.0.0 (2026-11-16)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Xaryu for reporting Mage issues and promoting the addon on stream
+- Partypete for suggesting and testing Paladin effects
+
+Spell Alerts now have a countdown number, similar to the shrinking effect
+- This effect is disabled by default; enter /sao to enable or disable it
+- 'Visual Countdown' rules the shrink (formerly Spell Alert Progressive Timer)
+- 'Text Size' rules the new number functionality
+- Some countdown numbers are not displayed on purpose to avoid confusion
+
+Spell Alerts can now have a shifted position
+- Alerts can share the same location (Top/Left/Right) without overlapping
+- Previously, sharing used other techniques such as scaling
+- This new technique should provide richer spell alerts with less confusion
+
+Spell Alerts now support item enchantments, starting with Revelation (Forever)
+- Druid
+- Hunter
+- Mage
+- Paladin
+- Priest
+- Shaman
+- Warlock
+
+New Spell Alert
+- Paladin's Unsealed Wrath (Forever)
+
+Updated Spell Alerts
+- Druid's Eclipse and Omen of Clarity are shifted to avoid overlap (Forever)
+- Druid's Eye of Gruul is now slightly shifted (The Burning Crusade)
+- Druid's Soul Preserver is now slightly shifted (Wrath of the Lich King)
+- Mage's Clearcasting is now shifted instead of scaled
+- Mage's Missile Barrage is now shifted instead of scaled (Forever)
+- Paladin's Eye of Gruul is now slightly shifted (The Burning Crusade)
+- Paladin's Soul Preserver is now slightly shifted (Wrath of the Lich King)
+- Priest's Clearcasting is now shifted instead of scaled (The Burning Crusade)
+- Priest's Eye of Gruul is now slightly shifted (The Burning Crusade)
+- Priest's Soul Preserver is now slightly shifted (Wrath of the Lich King)
+- Shaman's Elemental Focus is now shifted instead of scaled
+- Shamanistic Focus is now shifted instead of scaled (TBC, Wrath, Cata)
+- Shaman's Eye of Gruul is now slightly shifted (The Burning Crusade)
+- Shaman's Soul Preserver is now slightly shifted (Wrath of the Lich King)
+
+Bug Fixes
+- The Spell Alert Progressive Timer should now work as intended (Forever)
+
+#### v2.9.1 (2026-11-13)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- SinianfromCH0813 for suggesting and testing Paladin's Pray for Light
+- SinianfromCH0813 for reporting a Hunter and a Warlock issue
+- Viper2042 for reporting a Shaman issue
+
+New Glowing Button
+- Pray for Light, with 5 stacks of Righteousness (Titan Reforged: Wrath)
+
+Bug Fixes
+- There was an issue that made some spells and abilities glow indefinitely
+- Hunter's Arcane Shot should no longer glow indefinitely (Wrath, MoP)
+- Hunter's Explosive Shot should no longer glow indefinitely (Wrath, Cata, MoP)
+- Hunter's Multi Shot should no longer glow indefinitely (MoP)
+- Mage's Arcane Missiles should no longer glow indefinitely (MoP)
+- Mage's Deep Freeze should no longer glow indefinitely (MoP)
+- Mage's Ice Lance should no longer glow indefinitely (MoP)
+- Priest's Flash Heal should no longer glow indefinitely (MoP)
+- Priest's Mind Spike should no longer glow indefinitely (MoP)
+- Shaman's Greater Healing Wave should no longer glow indefinitely (Cata, MoP)
+- Shaman's Healing Wave no longer glows indefinitely (SoD, Wrath, Cata, MoP)
+- Shaman's Healing Surge should no longer glow indefinitely (Cata, MoP)
+- Shaman's Lesser Healing Wave should no longer glow indefinitely (SoD, Wrath)
+- Warlock's Fel Flame should no longer glow indefinitely (Cata)
+- Warlock's Incinerate should no longer glow indefinitely (Wrath, Cata, MoP)
+- Warlock's Soul Fire should no longer glow indefinitely (Wrath, MoP)
+- Warrior's Overpower should no longer glow indefinitely (MoP)
+- Warrior's Wild Strike should no longer glow indefinitely (MoP)
+
+#### v2.9.0 (2026-11-12)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- nvim for testing and debugging Mage's Frozen effect
+- SinianfromCH0813 for reporting the Fire Mage preview issue
+- hholy for suggesting ideas about Heating Up and Missile Barrage
+
+New Spell Alert
+- Mage's Frozen Debuff (Forever)
+- Shaman's Stormstrike Debuff (Forever)
+- Warrior's Overpower (Forever)
+- Warrior's Revenge (Forever)
+
+New Glowing Button
+- Shaman's Stormstrike (Era, TBC, Wrath, Cata, MoP)
+
+Updated Spell Alerts
+- Mage's Heating Up and Missile Barrage stack a bit better (Forever)
+
+Bug Fixes
+- Mage's Heating Up + Hot Streak can be previewed again (SoD, Wrath)
+- Shaman's Fulmination visuals are more centered (SoD, Cata, MoP)
+
+Miscellaneous
+- The welcome message has vanished into the Twisting Nether (Forever)
+
+#### v2.8.9 (2026-10-22)
+
+Bug Fixes
+- Removed a warning message that could spam the chat
+
+#### v2.8.8 (2026-10-21)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- zzcbun for reporting the talent issue
+- r41dboss for reporting a texture issue
+
+New Spell Alerts
+- Hunter's Mongoose Bite (Forever)
+- Hunter's Rapid Killing (Forever)
+- Paladin's Infusion of Light (Forever)
+- Priest's Martyrdom (Forever)
+- Priest's Searing Light (Forever)
+- Rogue's Remorseless Attacks (Forever)
+- Shaman's Maelstrom Weapon (Forever)
+- Warlock's Decimation (Forever)
+
+New Glowing Buttons
+- Hunter's Mongoose Bite (Forever)
+- Mage's Ice Barrier (Forever)
+- Shaman's Stormstrike (Forever)
+
+Updated Spell Alerts
+- Druid's Omen of Clarity and Eclipse have special rules to overlap\* (Forever)
+
+\* This mimics overlapping rules that was used in e.g. Wrath of the Lich King
+
+Bug Fixes
+- Talents were sometimes detected incorrectly (Era, TBC, Wrath)
+- Mage's Hot Streak could trigger without the talent (Wrath, Cata)
+- Mage's Impact could trigger without the talent (Wrath, Cata)
+- Paladin's Judgements of the Pure could trigger without talent (Wrath, Cata)
+- Rogue's Riposte could glow without the talent (Era, TBC, Wrath)
+- Rogue's Backstab could glow without the Murderous Intent talent (Cata)
+- Shaman's Lava Burst could glow without the Lava Surge talent (Cata)
+
+#### v2.8.7 (2026-10-20)
+
+Bug Fixes
+- Spell Alert sounds no longer play for minor effects (Forever)
+
+New Spell Alert
+- Druid's Eclipse (Forever)
+
+Bug Fixes
+- Mage's Heating Up and Hot Streak should have less false positives (Wrath)
+- Previewing Mage's Fingers of Frost now displays 2 stacks (Forever)
+- Druid's Omen of Clarity option now works in Cat/Bear form\* (Forever)
+
+\* Previously, disabling Omen of Clarity in options only disabled Humanoid form
+
+#### v2.8.6 (2026-10-19)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Amanthuul for feedback
+
+New Spell Alert
+- Shaman's Maelstrom Weapon (Forever)
+
+Bug Fixes
+- Spell Alerts now correctly play a sound (Forever)
+
+#### v2.8.5 (2026-10-18)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Xaryu for tests, feedback, and promoting the addon on stream
+- Zerver for tests and feedback
+- Aerotsune for tests
+
+New Spell Alert
+- Mage's Heating Up (Forever)
+
+Updated Spell Alerts
+- Mage's Missile Barrage has been scaled up and layered behind (Forever)
+- The goal is to overlap Missile Barrage and Fingers of Frost more nicely
+
+Bug Fixes
+- Mage's Heating Up should no longer cancel early (Mists of Pandaria)
+- Effects are more consistent when gained and lost exactly at the same time
+
+The latter issue affected all Classic flavors: Era, TBC, Wrath, Cata, and MoP
+In practice, it happened only for a handful of effects e.g., Mage's Heating Up
+
+#### v2.8.4 (2026-10-16)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Xaryu for tests, feedback, and promoting the addon on stream
+- Vexonia for tests and feedback
+- Venoon for tests and feedback
+- Zerver for tests
+
+Options Panel
+- The Spell Alert Opacity slider can go down to 25% (limit was 50%)
+
+New Spell Alert
+- Mage's Missile Barrage (Forever)
+
+Bug Fixes
+- Disabling a Spell Alert from options now correctly hides it (Forever)
+- The Spell Alert of Shaman's Elemental Focus was not visible (Forever)
+
+#### v2.8.3 (2026-10-15)
+
+Thank you to our amazing contributors for helping out.
+- Xaryu for promoting the addon on stream. Legend!
+
+New Spell Alert
+- Mage's Fingers of Frost (Forever)
+
+Bug Fixes
+- Better fix for Druid's Omen of Clarity ghost spell alert (Forever)
+
+#### v2.8.2 (2026-10-14)
+
+Thank you to our amazing contributors for helping out. Thanks!
+- Aerotsune for reporting and testing the Omen of Clarity issue
+
+New Spell Alert
+- Druid's Omen of Clarity\* (The Burning Crusade)
+- Rogue's Cutthroat (Forever)
+- Warlock's Decimation (Forever)
+
+\* Oddly enough, Omen of Clarity was unofficially supported
+
+#### v2.8.1 (2026-10-13)
+
+Thank you to our amazing contributors for helping out on Forever.
+- Vexonia for tests and feedback
+
+New Spell Alert
+- Warrior's Victory Rush (Forever)
+
+New Glowing Button
+- Warrior's Victory Rush (Forever)
+
+Bug Fixes
+- Ghost overlays from switching stance should no longer occur (Forever)
+- Opening the options panel is delayed after leaving combat\*
+
+\* This was done in Mists of Pandaria and is now available on all flavors
+
+#### v2.8.0 (2026-10-12)
 
 Introducing Forever flavor!
 - Forever support is in very early stage at the moment
 - Please read the Known Limitations sections for more information
 - Make sure to report issues and suggest ideas, thank you :)
+
+Thank you to our amazing contributors for helping out on Forever.
+- lancestre for development and tests
+- FunkArouser for development and tests
+- r41dboss for tests and feedback
+- Zerver for tests and feedback
+
+You guys are helping a great deal, much appreciated!
 
 This release uses a new technology to detect auras
 - This increases performance and has better long-term support
@@ -14,22 +440,40 @@ This release uses a new technology to detect auras
 
 Bug Fixes
 - Mage's Heating Up Spell Alert no longer pulses (Mists of Pandaria)
+- Combat-only large spell alerts stayed visible for too long after combat
+- In very rare circumstances, some buttons did not glow as expected
 
 Known Limitations (Forever)
-- Glowing Buttons are not supported
-  - It is unsure whether Glowing Buttons can become a reality in Forever
-  - In the meantime, Glowing Buttons have been disabled in Options Panel
+- Glowing Buttons are not supported for auras e.g, Shadow Bolt for Nightfall
+  - It is unsure whether Glowing Buttons can become a reality with auras
+  - Non-auras Glowing Buttons, such as Warrior's Execute, do work
 - Most Spell Alerts do not support Progressive Timer
   - Some progressive timer alternatives are being evaluated
   - Support will definitely come someday, but will be different than Classic
+- Most Spell Alerts cannot have different visuals based on number of stacks
+  - Because of that, some effects have been postponed
+  - Alternatives are being evaluated
 - Most Spell Alerts do not support Sound Effects
   - Some sound alternatives are being evaluated
   - If support is possible, it will be probably similar to Classic's sound
-- Custom effect are not supported
-  - This includes things like Mage's Freeze effect, or Rogue's Riposte
+- Custom effects are not supported
+  - This includes things like Mage's Frozen effect
   - There is no ETA on this matter, as it requires further investigation
+- Non-exclusive execute-like effects are not supported
+  - 'Non-exclusive execute' means a spell that can be cast at any time
+  - This includes things like Priest's Shadow Word: Death
+  - Exclusive execute, such as Warrior's Execute, are correctly supported
 - Some effects are supported only outside dungeons and raids
   - For example, Paladin's Exorcism will _not_ work in a dungeon or raid
+  - This is a limitation wanted by Blizzard and unlikely to change, sorry
+- For some Spell Alerts disabling them from the Options Panel has no effect
+  - On the other hand, disabling a Glowing Button always works
+- Druid's Omen of Clarity may not work right after learning Cat/Bear form
+  - This is a one-time issue happening when finishing their respective quests
+  - Simply logging out and logging back in fixes the issue
+- Stance-based visuals may display a short ghost when switching stance
+  - Druid's Omen of Clarity may trigger that issue when visuals go red/green
+  - The issue does not trigger if the stance never changes during the effect
 
 #### v2.7.11 (2026-09-14)
 
@@ -268,7 +712,7 @@ Spell Alerts for The Burning Crusade
 - Druid's Nature's Grace
 - Hunter's Mongoose Bite
 - Mage's Clearcasting
-- Mage's Freeze debuff
+- Mage's Frozen debuff
 - Priest's Surge of Light
 - Rogue's Riposte
 - Shaman's Elemental Focus
@@ -531,7 +975,7 @@ New Glowing Buttons
 - Warrior's Impending Victory, during Victorious (Mists of Pandaria)
 
 Bug Fixes
-- Restored options to disable buttons of Mage's Freeze (Mists of Pandaria)
+- Restored options to disable buttons of Mage's Frozen (Mists of Pandaria)
 - Fixed animations of Shaman's Fulmination (Cataclysm, Mists of Pandaria)
 - Fixed animations of Shaman's Rolling Thunder (Season of Discovery)
 
@@ -732,7 +1176,7 @@ Introducing Mists of Pandaria flavor!
 - Support for Death Knight's Dark Transformation
 - Support for Death Knight's Sudden Doom
 - Support for Death Knight's Glyph of Dark Succor
-- Support for Mage's Freeze debuff
+- Support for Mage's Frozen debuff
 - Support for Paladin's Hammer of Wrath
 - Support for Paladin's Exorcism
 - Support for Paladin's Holy Shock
@@ -746,7 +1190,7 @@ Introducing Mists of Pandaria flavor!
 Known Limitations
 - Dark Transformation does not display an overlay, due to a game client issue
 - Dark Succor will glow Death Strike in all presences, including Blood Presence
-- Mage's Freeze debuff does not track Shaman's Freeze debuff, from Frozen Power
+- Mage's Frozen debuff does not track Shaman's Freeze debuff, from Frozen Power
 
 There were significant changes which, hopefully, should not break anything.
 But in case it did break something, please to report issues. Thank you :)

@@ -160,10 +160,25 @@ local function useRiposte()
         "counter",
         {
             talent = riposte,
-            requireTalent = true,
+            requireTalent = not SAO.IsForever(), -- Disable talent testing in Forever until we find a reliable way to check talents
             useName = false,
             overlay = { texture = "bandits_guile", position = "Top (CW)", option = riposteOverlayOption },
             buttonOption = riposteButtonOption,
+        }
+    );
+end
+
+local function useRemorselessAttacks()
+    local remorselessBuff = 14143;
+    local remorselessTalent = 14144;
+    SAO:CreateEffect(
+        "remorseless_attacks",
+        SAO.FOREVER,
+        remorselessBuff,
+        "aura",
+        {
+            talent = remorselessTalent,
+            overlay = { texture = "raging_blow", position = "Left + Right (Flipped)", outer = 0.1, scale = 1.1, alpha = 222, level = 1 },
         }
     );
 end
@@ -187,7 +202,7 @@ end
 local function useCutthroat()
     local ambush = 8676;
     local cutthroatBuff = 462707;
-    local cutthroatRune = 424980;
+    local cutthroatTalent = SAO.IsForever() and 462708 or 424980;
 
     SAO:CreateEffect(
         "cutthroat",
@@ -195,9 +210,9 @@ local function useCutthroat()
         cutthroatBuff,
         "aura",
         {
-            talent = cutthroatRune,
+            talent = cutthroatTalent,
             overlay = { texture = "white_tiger", position = "Left + Right (Flipped)" },
-            button = ambush,
+            buttons = { [SAO.SOD] = { spellID = ambush } },
         }
     );
 end
@@ -233,12 +248,97 @@ local function useDispatch()
     );
 end
 
+local function useShank()
+    local shank = 1329283;
+
+    SAO:CreateEffect(
+        "shank",
+        SAO.FOREVER,
+        shank,
+        "counter"
+    );
+end
+
+local function useGhostlyStrike()
+    local ghostlyStrike = 14278;
+    local ghostlyStrikeBuff = 1329326;
+
+    SAO:CreateEffect(
+        "ghostly_strike_alert",
+        SAO.FOREVER,
+        ghostlyStrikeBuff,
+        "aura",
+        {
+            overlay = { texture = "sudden_death", position = "Left + Right (Flipped)", outer = -0.1, scale = 0.9 }
+        }
+    );
+
+    local garrote = 703; -- Garrote (Rank 1)
+    local ambush = 8676; -- Ambush (Rank 1)
+
+    local generatorSpellIDs = { ghostlyStrike };
+    local spenderSpellIDs = {
+        -- Garrote
+        703, -- Garrote (Rank 1)
+        8631, -- Garrote (Rank 2)
+        8632, -- Garrote (Rank 3)
+        8633, -- Garrote (Rank 4)
+        11289, -- Garrote (Rank 5)
+        11290, -- Garrote (Rank 6)
+        462724, -- Garrote (??)
+        462726, -- Garrote (??)
+        462727, -- Garrote (??)
+        462728, -- Garrote (??)
+        462729, -- Garrote (??)
+        462730, -- Garrote (??)
+        -- Ambush
+        8676, -- Ambush (Rank 1)
+        8724, -- Ambush (Rank 2)
+        8725, -- Ambush (Rank 3)
+        11267, -- Ambush (Rank 4)
+        11268, -- Ambush (Rank 5)
+        11269, -- Ambush (Rank 6)
+        24337, -- Ambush (??)
+        462718, -- Ambush (??)
+        462719, -- Ambush (??)
+        462720, -- Ambush (??)
+        462721, -- Ambush (??)
+        462722, -- Ambush (??)
+        462723, -- Ambush (??)
+    };
+
+    local maxDuration = 7;
+
+    local mandatorySpenderSpellIDs = { garrote, ambush }; -- Rank 1 of each spell
+
+    local custom = SAO.VariableHelpers.custom.createPropForGeneratorSpender(generatorSpellIDs, spenderSpellIDs, maxDuration, mandatorySpenderSpellIDs);
+
+    SAO:CreateEffect(
+        "ghostly_strike_glow",
+        SAO.FOREVER,
+        ghostlyStrike,
+        "custom",
+        {
+            custom = custom,
+            buttons = { garrote, ambush },
+        }
+    );
+end
+
+local function useEnchants()
+    SAO:CreateCrusaderEffect();
+end
+
 local function registerClass(self)
-    useRiposte();
     useMurderousIntent();
+    useRemorselessAttacks();
+    useRiposte();
     useCutthroat();
     useBlindside();
     useDispatch();
+    useShank();
+    useGhostlyStrike();
+    useEnchants();
 end
 
 SAO.Class["ROGUE"] = {

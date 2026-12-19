@@ -184,7 +184,7 @@ local function useNightfall(self)
                 [SAO.MOP_AND_ONWARD] = { pulse = false, scale = 0.8, level = 4 },
             },
             buttons = {
-                [SAO_UP_UNTIL_CATA] = shadowBolt,
+                [SAO_UP_UNTIL_CATA - SAO.FOREVER] = shadowBolt,
                 [SAO.SOD] = shadowCleave,
             },
         }
@@ -362,16 +362,18 @@ local function useDecimation(self)
 
         registerDecimation(self, 1); -- 1/2 talent point
         registerDecimation(self, 2); -- 2/2 talent points
-    elseif self.IsSoD() then
+    elseif self.IsSoD() or self.IsForever() then
         self:CreateEffect(
             "decimation",
-            SAO.SOD,
+            SAO.FOREVER + SAO.SOD,
             440873, -- Decimation (buff)
             "aura",
             {
                 talent = 440870, -- Decimation (rune)
                 overlay = { texture = "impact", position = "Top", scale = 0.8 },
-                button = { spellID = soulFire },
+                buttons = {
+                    [SAO.SOD] = { spellID = soulFire },
+                },
             }
         );
     end
@@ -600,6 +602,10 @@ local function registerClass(self)
 
     -- Tier 11
     useFelSpark(self);
+
+    -- Enchantments
+    self:CreateRevelationEffect("revelation_warlock", 1323392); -- 1323392 Warlock buff
+    self:CreateInsightEffect("insight_warlock");
 end
 
 local function loadOptions(self)

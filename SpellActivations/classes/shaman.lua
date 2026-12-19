@@ -15,6 +15,7 @@ local lavaBurst = 51505;
 local lavaBurstSoD = 408490;
 local lesserHealingWave = 8004; -- Renamed Healing Surge in Cataclysm; keep the former name to make the effects easier to design
 local lightningBolt = 403;
+local stormstrike = 17364;
 
 local elementalFocusVariants; -- Lazy init in lazyCreateElementalFocusVariants()
 local function lazyCreateElementalFocusVariants(self)
@@ -22,7 +23,7 @@ local function lazyCreateElementalFocusVariants(self)
         return;
     end
 
-    if self.IsProject(SAO.CATA_AND_ONWARD) then
+    if self.IsProject(SAO.FOREVER + SAO.CATA_AND_ONWARD) then
         -- Starting from Cataclysm, Elemental Focus always shares Clearcasting texture with other classes
         -- Because of that, Elemental Focus no longer has 'variants' in Cataclysm and onward
         return;
@@ -53,14 +54,19 @@ local function useElementalFocus(self)
     -- Elemental Focus has 2 charges on TBC and beyond
     self:CreateEffect(
         "elemental_focus",
-        SAO.TBC_AND_ONWARD - SAO.RETAIL,
+        SAO.FOREVER + SAO.TBC_AND_ONWARD - SAO.RETAIL,
         16246, -- Clearcasting (buff)
         "aura",
         {
             talent = 16164, -- Elemental Focus (talent)
             overlays = {
-                { stacks = 1, texture = texture, position = "Left", scale = 1.5, pulse = false, option = false },
-                { stacks = 2, texture = texture, position = "Left + Right (Flipped)", scale = 1.5, pulse = false, option = { setupHash = hash0Stacks, testHash = hash2Stacks, variants = variants } },
+                [SAO.FOREVER] = {
+                    { stacks = 0, texture = texture, position = "Left + Right (Flipped)", outer = 0.5, pulse = false },
+                },
+                [SAO.ALL_PROJECTS - SAO.FOREVER] = {
+                    { stacks = 1, texture = texture, position = "Left"                  , outer = 0.5, pulse = false, option = false },
+                    { stacks = 2, texture = texture, position = "Left + Right (Flipped)", outer = 0.5, pulse = false, option = { setupHash = hash0Stacks, testHash = hash2Stacks, variants = variants } },
+                },
             },
         }
     );
@@ -93,7 +99,8 @@ local function useShamanisticFocus(self)
         {
             talent = 43338, -- Shamanistic Focus (talent)
             -- Smaller than Elemental Focus and orange-ish to make it stand out
-            overlay = { texture = "genericarc_05", position = "Left + Right (Flipped)", scale = 1.25, color = { 255, 128, 0 }, pulse = false },
+            overlay =
+            { texture = "genericarc_05", position = "Left + Right (Flipped)", outer = 0.25, color = { 255, 128, 0 }, pulse = false },
             buttons = { earthShock, flameShock, frostShock },
         }
     );
@@ -174,15 +181,60 @@ local function useTidalWaves(self)
     );
 end
 
+local function useStormstrike(self)
+    SAO:CreateEffect(
+        "stormstrike",
+        SAO.ALL_PROJECTS,
+        stormstrike,
+        "counter",
+        { combatOnly = true }
+    );
+
+    SAO:CreateEffect(
+        "stormstrike_debuff",
+        SAO.FOREVER,
+        27775, -- Not the actual spell ID to circumvent unicity; set the stormstrike spellID into a.k.a. instead
+        "aura",
+        {
+            aka = stormstrike, -- The real aura to track
+            talent = stormstrike, -- To override text in option, otherwise it would display the spell name of 27775 "The Furious Storm"
+            auraProps = { debuff = true, mineOnly = true },
+            overlay = {
+                texture = "fury_of_stormrage", position = "Top",
+                text = false, -- Avoid text to not overlap with Maelstrom Weapon text which is more important
+                pulse = false, -- No pulse = no sound; the player does not need sound because they just cast Stormstrike which has an audio cue
+                scale = 1.28, level = 1, alpha = 222, -- Slightly bigger and behind Maelstrom Weapon
+            },
+        }
+    );
+end
+
 local function useMaelstromWeapon(self)
     local hash0Stacks = self:HashNameFromStacks(0);
     local hash4Stacks = self:HashNameFromStacks(4);
     local hash6Stacks = self:HashNameFromStacks(6);
     local hash9Stacks = self:HashNameFromStacks(9);
 
-    local maelstromWeaponBuff = self.IsSoD() and 408505 or 53817;
-    local maelstromWeaponTalent = self.IsSoD() and 408498 or 51530;
-    local maelstromWeaponScale = self.IsSoD() and 0.8 or 1;
+    local maelstromWeaponBuff   = self.IsProject(SAO.FOREVER + SAO.SOD) and 408505 or 53817;
+    local maelstromWeaponTalent = self.IsProject(SAO.FOREVER + SAO.SOD) and 408498 or 51530;
+    local maelstromWeaponScale  = self.IsSoD() and 0.8 or 1;
+
+    -- Default colors for non-Forever flavors
+    -- Slightly dimmed colors for Forever, because overlays will all display one on top of the other
+    local color1, color2, color3, color4, color5;
+    local level1, level2, level3, level4, level5;
+    if SAO.IsForever() then
+        color1 = { 128, 128, 128 };
+        color2 = { 160, 160, 160 };
+        color3 = { 192, 192, 192 };
+        color4 = { 224, 224, 224 };
+        color5 = { 255, 255, 255 };
+        level1 = 1;
+        level2 = 2;
+        level3 = 3;
+        level4 = 4;
+        level5 = 5;
+    end
 
     -- Check if Maelstrom Weapon effect should pulse at 5 stacks
     -- This question only applies to 5 stacks, because the answer is obvious for other stacks
@@ -203,10 +255,9 @@ local function useMaelstromWeapon(self)
         end
     end
 
-
     self:CreateEffect(
         "maelstrom_weapon",
-        SAO.SOD + SAO.WRATH_AND_ONWARD - SAO.RETAIL,
+        SAO.FOREVER + SAO.SOD + SAO.WRATH_AND_ONWARD - SAO.RETAIL,
         maelstromWeaponBuff,
         "aura",
         {
@@ -215,10 +266,13 @@ local function useMaelstromWeapon(self)
             },
             talent = maelstromWeaponTalent,
             overlays = {
-                { stacks = 1, texture = "maelstrom_weapon_1", position = "Top", scale = maelstromWeaponScale, pulse = false, option = false },
-                { stacks = 2, texture = "maelstrom_weapon_2", position = "Top", scale = maelstromWeaponScale, pulse = false, option = false },
-                { stacks = 3, texture = "maelstrom_weapon_3", position = "Top", scale = maelstromWeaponScale, pulse = false, option = false },
-                { stacks = 4, texture = "maelstrom_weapon_4", position = "Top", scale = maelstromWeaponScale, pulse = false, option = { setupHash = hash0Stacks, testHash = hash4Stacks, subText = self:NbStacks(1,4) } },
+                { stacks = 1, texture = "maelstrom_weapon_1", position = "Top", scale = maelstromWeaponScale, pulse = false, color = color1, level = level1, option = false },
+                { stacks = 2, texture = "maelstrom_weapon_2", position = "Top", scale = maelstromWeaponScale, pulse = false, color = color2, level = level2, option = false },
+                { stacks = 3, texture = "maelstrom_weapon_3", position = "Top", scale = maelstromWeaponScale, pulse = false, color = color3, level = level3, option = false },
+                { stacks = 4, texture = "maelstrom_weapon_4", position = "Top", scale = maelstromWeaponScale, pulse = false, color = color4, level = level4, option = { setupHash = hash0Stacks, testHash = hash4Stacks, subText = self:NbStacks(1,4) } },
+                [SAO.FOREVER] = {
+                    { stacks = 5, texture = "maelstrom_weapon"  , position = "Top", scale = maelstromWeaponScale, pulse = false , color = color5, level = level5, option = true },
+                },
                 [SAO.WRATH_AND_ONWARD] = {
                     { stacks = 5, texture = "maelstrom_weapon"  , position = "Top", scale = maelstromWeaponScale, pulse = true , option = true },
                 },
@@ -233,6 +287,7 @@ local function useMaelstromWeapon(self)
             },
             buttons = {
                 default = { stacks = 5 },
+                -- [SAO.FOREVER] = { lightningBolt }, -- Cannot glow buttons with "aura" effects in Forever
                 [SAO.SOD]   = { lightningBolt, chainLightning, lesserHealingWave,                                                               lavaBurstSoD },
                 [SAO.WRATH] = { lightningBolt, chainLightning, lesserHealingWave,                     healingWave, chainHeal,              hex },
                 [SAO.CATA]  = { lightningBolt, chainLightning, healingSurge,      greaterHealingWave, healingWave, chainHeal, healingRain, hex },
@@ -242,6 +297,18 @@ local function useMaelstromWeapon(self)
                 -- Force refresh on a regular basis, because the game client does not send the correct SPELL_AURA_REFRESH events
                 [SAO.SOD] = { onRepeat = function(bucket) bucket:refresh(); end },
             },
+        }
+    );
+
+    self:CreateEffect(
+        "maelstrom_weapon_lb_forever",
+        SAO.FOREVER,
+        maelstromWeaponTalent, -- Maelstrom Weapon (talent) - not the buff, to avoid conflict with the "aura" effect
+        "custom",
+        {
+            talent = maelstromWeaponTalent, -- Unnecessary in practice, but marks the intent
+            custom = SAO.VariableHelpers.custom.createPropForInstantCast(lightningBolt, healingWave),
+            button = { spellID = lightningBolt, option = { talentSubText = self:NbStacks(5) } },
         }
     );
 end
@@ -379,14 +446,18 @@ local function registerClass(self)
     useShamanisticFocus(self);
     useLavaSurge(self);
     useTidalWaves(self);
+    useStormstrike(self);
     useMaelstromWeapon(self);
     useFulmination(self);
     useMoltenBlast(self);
     usePowerSurge(self);
 
-    -- Items
+    -- Items / Enchantments
     self:RegisterAuraEyeOfGruul("eye_of_gruul_shaman", 37722); -- 37722 = Shaman buff
     self:RegisterAuraSoulPreserver("soul_preserver_shaman", 60515); -- 60515 = Shaman buff
+    self:CreateRevelationEffect("revelation_shaman", 1323418); -- 1323418 Shaman buff
+    self:CreateInsightEffect("insight_shaman");
+    self:CreateCrusaderEffect();
 end
 
 local function loadOptions(self)
@@ -398,9 +469,6 @@ local function loadOptions(self)
         lazyCreateElementalFocusVariants(self);
         self:AddOverlayOption(elementalFocusTalent, elementalFocusBuff, 0, nil, elementalFocusVariants);
     end
-
-    self:AddEyeOfGruulOverlayOption(37722); -- 37722 = Shaman buff
-    self:AddSoulPreserverOverlayOption(60515); -- 60515 = Shaman buff
 
     if self.IsSoD() then
         local powerSurgeSoDBuff = 415105;

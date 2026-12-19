@@ -4,7 +4,10 @@ local PRIEST_SPEC_DISCIPLINE = SAO.TALENT.SPEC_1;
 local PRIEST_SPEC_HOLY = SAO.TALENT.SPEC_2;
 local PRIEST_SPEC_SHADOW = SAO.TALENT.SPEC_3;
 
+local PRIEST_STANCE_SHADOWFORM = SAO.IsRetail() and 232698 or 15473;
+
 local bindingHeal = SAO.IsSoD() and 401937 or 32546;
+local blackout = 15269;
 local devouringPlague = 2944;
 local flashHeal = 2061;
 local flashHealNoMana = 101062;
@@ -17,7 +20,7 @@ local mindSpike = 73510;
 local powerWordShield = 17;
 local prayerOfHealing = 596;
 local prayerOfMending = 33076;
-local shadowform = SAO.IsRetail() and 232698 or 15473;
+local shadowform = PRIEST_STANCE_SHADOWFORM;
 local smite = 585;
 local swDeath = 32379;
 
@@ -29,16 +32,17 @@ local function useInnerFire()
         "aura",
         {
             combatOnly = true,
-            button = { stacks = -1 },
+            button = { stacks = -1 }, -- -1 means 'buff missing'
         }
     );
 end
 
 local function useMartyrdom()
+    local focusedCasting = SAO.IsForever() and 27828 or 14743; -- Focused Casting (Priest buff)
     SAO:CreateEffect(
         "martyrdom",
-        SAO.ERA + SAO.TBC + SAO.WRATH,
-        14743, -- Focused Casting (Priest buff)
+        SAO.FOREVER + SAO.ERA + SAO.TBC + SAO.WRATH,
+        focusedCasting,
         "aura",
         {
             talent = 14531, -- Martyrdom (talent)
@@ -125,6 +129,19 @@ local function useSerendipity()
     end
 end
 
+local function useSearingLight()
+    SAO:CreateEffect(
+        "searing_light",
+        SAO.FOREVER,
+        1284536, -- Holy Purpose (buff)
+        "aura",
+        {
+            talent = 14909, -- Searing Light (talent)
+            overlay = { texture = "hand_of_light", position = "Top" },
+        }
+    );
+end
+
 local function useSurgeOfLight()
     local hash0Stacks = SAO:HashNameFromStacks(0);
     local hash2Stacks = SAO:HashNameFromStacks(2);
@@ -194,7 +211,7 @@ local function useClearcasting()
         34754, -- Clearcasting
         "aura",
         {
-            overlay = { texture = "genericarc_05", position = "Left + Right (Flipped)", scale = 1.5, color = { 192, 192, 192 }, pulse = false },
+            overlay = { texture = "genericarc_05", position = "Left + Right (Flipped)", outer = 0.5, color = { 192, 192, 192 }, pulse = false },
             buttons = { flashHeal, bindingHeal, greaterHeal },
         }
     );
@@ -215,7 +232,7 @@ end
 local function useShadowform()
     SAO:CreateEffect(
         "shadowform",
-        SAO.ALL_PROJECTS,
+        SAO.ALL_PROJECTS - SAO.FOREVER,
         shadowform,
         "aura",
         {
@@ -225,7 +242,17 @@ local function useShadowform()
             },
             requireTalent = true,
             combatOnly = true,
-            button = { stacks = -1 },
+            button = { stacks = -1 }, -- -1 means 'buff missing'
+        }
+    );
+
+    SAO:CreateEffect(
+        "shadowform",
+        SAO.FOREVER,
+        shadowform,
+        "counter",
+        {
+            combatOnly = true,
         }
     );
 end
@@ -312,6 +339,19 @@ local function useDivineInsight()
     end
 end
 
+local function useBlackout()
+    SAO:CreateEffect(
+        "blackout",
+        SAO.FOREVER,
+        blackout,
+        "aura",
+        {
+            auraProps = { debuff = true },
+            overlay = { texture = "dark_transformation", position = "Top", outer = -0.2, scale = 0.9, pulse = false, level = 5 },
+        }
+    );
+end
+
 local function useDevouringPlague()
     SAO:CreateEffect(
         "devouring_plague",
@@ -361,6 +401,7 @@ local function registerClass(self)
 
     -- Holy
     useSerendipity();
+    useSearingLight();
     useSurgeOfLight(); -- Introduced in Burning Crusade, a talent in Mists of Pandaria
     useClearcasting();
     useHolyWordChastise();
@@ -368,6 +409,7 @@ local function registerClass(self)
     -- Shadow
     useShadowWordDeath();
     useShadowform();
+    useBlackout();
     useDevouringPlague();
     useMindMelt();
     useMindSpike();
@@ -375,6 +417,10 @@ local function registerClass(self)
     -- Talents / Glyphs
     useDivineInsight();
     useGlyphOfMindSpike();
+
+    -- Items / Enchantments
+    SAO:CreateRevelationEffect("revelation_priest", 1323377); -- 1323377 Priest buff
+    SAO:CreateInsightEffect("insight_priest");
 end
 
 local function loadOptions(self)
@@ -390,9 +436,7 @@ local function loadOptions(self)
     local twoStacks = self:NbStacks(2);
     local threeStacks = self:NbStacks(3);
 
-    if self.IsTBC() then
-        self:AddEyeOfGruulOverlayOption(37706); -- 37706 = Priest buff
-    elseif self.IsProject(SAO.WRATH + SAO.CATA) then
+    if self.IsProject(SAO.WRATH + SAO.CATA) then
         if self.IsWrath() then
             self:AddOverlayOption(serendipityTalent, serendipityBuff3, 0, oneOrTwoStacks, nil, 2); -- setup any stacks, test with 2 stacks
             self:AddOverlayOption(serendipityTalent, serendipityBuff3, self:HashNameFromStacks(3)); -- setup 3 stacks
@@ -400,7 +444,6 @@ local function loadOptions(self)
             self:AddOverlayOption(serendipityTalent, serendipityBuff2, self:HashNameFromStacks(1));
             self:AddOverlayOption(serendipityTalent, serendipityBuff2, self:HashNameFromStacks(2));
         end
-        self:AddSoulPreserverOverlayOption(60514); -- 60514 = Priest buff
 
         if self.IsWrath() then
             self:AddGlowingOption(serendipityTalent, serendipityBuff3, greaterHeal, threeStacks);

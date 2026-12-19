@@ -2,6 +2,8 @@ local AddonName, SAO = ...
 local Module = "custom"
 
 -- Optimize frequent calls
+local EnumComboPoints = Enum and Enum.PowerType and Enum.PowerType.ComboPoints or 4
+local IsSpellKnownOrOverridesKnown = IsSpellKnownOrOverridesKnown
 
 -- Does the current custom variable match one of the expected values
 local HASH_CUSTOM_ACTIVATED   = 0x20000000
@@ -84,6 +86,7 @@ SAO.Variable:register({
     event = {
         isRequired = false,
         names = {},
+        unitNames = nil,
     },
 
     condition = {
@@ -143,7 +146,7 @@ SAO.Variable:register({
                                             return; -- Stop after the first match, to avoid calling the function several times for the same event
                                         end
                                     end
-                                end;
+                                end
                             end
 
                         else --[[DEV_ONLY]]
@@ -168,4 +171,404 @@ SAO.Variable:register({
             ignore = nil,
         },
     },
+
+    macro = {
+        getCondition = nil,
+    },
 });
+
+local function cancelMaxDurationTimer(state)
+    if state.customMaxDurationTimer then
+        state.customMaxDurationTimer:Cancel();
+        state.customMaxDurationTimer = nil;
+    end
+end
+
+local function startMaxDurationTimer(bucket, state, maxDuration, onExpired)
+    assertsafe(state.customMaxDurationTimer == nil); -- If done right, the timer should not already exist when starting a new one
+    cancelMaxDurationTimer(state); -- Unnecessary if we did well, but it ensures no overlapping timers
+
+    local timer;
+    timer = C_Timer.NewTimer(maxDuration, function()
+        if state.customMaxDurationTimer ~= timer then
+            assertsafe(false); -- This should not happen, it indicates overlapping timers
+            return;
+        end
+
+        state.customMaxDurationTimer = nil;
+        onExpired(bucket, state);
+    end);
+
+    state.customMaxDurationTimer = timer;
+end
+
+local function createMapOfSpellIDs(spellIDs)
+    local map = {};
+    for _, spellID in ipairs(spellIDs) do
+        map[spellID] = true;
+    end
+    return map;
+end
+
+SAO.VariableHelpers.custom = {
+    createPropForTargetableEnemy = function()
+        return {
+            isActivated = function(bucket, state)
+                state.canAttack = UnitCanAttack("player", "target");
+                if not canaccessvalue(state.canAttack) then
+                    state.canAttack = true; -- In doubt, assume we can attack the target
+                end
+
+                state.isAlive = not UnitIsDead("target")
+                if not canaccessvalue(state.isAlive) then
+                    state.isAlive = true;
+                end
+
+                return state.canAttack and state.isAlive;
+            end,
+            events = {
+                ["PLAYER_TARGET_CHANGED"] = function(bucket, state)
+                    SAO:Trace(Module, "Target changed"..", ".."updating tragetable enemy custom variable");
+                    local isActivated = bucket.custom.isActivated(bucket, state);
+                    bucket:setCustom(isActivated);
+                end,
+                [{"UNIT_HEALTH", "target"}] = function(bucket, state, unitID)
+                    if canaccessvalue(UnitIsDead("target")) and UnitIsDead("target") then
+                        SAO:Trace(Module, "Target died"..", ".."resetting targetable enemy custom variable");
+                        state.isAlive = false;
+                        bucket:setCustom(false);
+                    end
+                end,
+                [{"UNIT_FACTION", "target"}] = function(bucket, state, unitID)
+                    SAO:Trace(Module, "Target faction changed"..", ".."updating targetable enemy custom variable");
+                    state.canAttack = UnitCanAttack("player", "target");
+                    if not canaccessvalue(state.canAttack) then
+                        state.canAttack = true; -- In doubt, assume we can attack the target
+                    end
+                    bucket:setCustom(state.canAttack and state.isAlive);
+                end,
+            },
+        }
+    end,
+
+    createPropForExorcim = function()
+        return {
+            isActivated = function(bucket, state)
+                state.canAttack = UnitCanAttack("player", "target");
+                if not canaccessvalue(state.canAttack) then
+                    state.canAttack = true; -- In doubt, assume we can attack the target
+                end
+
+                local creatureType = select(2, UnitCreatureType("target"));
+                if canaccessvalue(creatureType) then
+                    state.isDemonOrUndead = creatureType == 3 or creatureType == 6; -- 3 = Demon, 6 = Undead
+                else
+                    state.isDemonOrUndead = false; -- In doubt, assume the target is neither Demon nor Undead
+                end
+
+                state.isAlive = not UnitIsDead("target")
+                if not canaccessvalue(state.isAlive) then
+                    state.isAlive = true; -- In doubt, assume the target is alive
+                end
+
+                return state.canAttack and state.isDemonOrUndead and state.isAlive;
+            end,
+            events = {
+                ["PLAYER_TARGET_CHANGED"] = function(bucket, state)
+                    SAO:Trace(Module, "Target changed"..", ".."updating Exorcism custom variable");
+                    local isActivated = bucket.custom.isActivated(bucket, state);
+                    bucket:setCustom(isActivated);
+                end,
+                [{"UNIT_HEALTH", "target"}] = function(bucket, state, unitID)
+                    if canaccessvalue(UnitIsDead("target")) and UnitIsDead("target") then
+                        SAO:Trace(Module, "Target died, resetting Exorcism custom variable");
+                        state.isAlive = false;
+                        bucket:setCustom(false);
+                    end
+                end,
+                [{"UNIT_FACTION", "target"}] = function(bucket, state, unitID)
+                    SAO:Trace(Module, "Target faction changed"..", ".."updating Exorcism custom variable");
+                    state.canAttack = UnitCanAttack("player", "target");
+                    if not canaccessvalue(state.canAttack) then
+                        state.canAttack = true; -- In doubt, assume we can attack the target
+                    end
+                    bucket:setCustom(state.canAttack and state.isDemonOrUndead and state.isAlive);
+                end,
+            },
+        }
+    end,
+
+    createPropForPlayerParry = function(counterSpellIDs, maxDuration)
+        local counterMapOfSpellIDs = createMapOfSpellIDs(counterSpellIDs);
+        return {
+            isActivated = function(bucket, state)
+                return state.parried == true; -- Return false if nil
+            end,
+            events = {
+                --[[
+                    Track the following events:
+                    [{"UNIT_COMBAT", "player"}] to know when the player parries
+                    [{"UNIT_SPELLCAST_SENT", "player"}] (or maybe "UNIT_SPELLCAST_SUCCEEDED", needs testing) to know when a parry-counter spell is cast
+                    ["PLAYER_DEAD"] to reset instantly when the player dies
+                ]]
+                [{"UNIT_COMBAT", "player"}] = function(bucket, state, unitTarget, action)
+                    if issecretvalue and (issecretvalue(unitTarget) or issecretvalue(action)) then
+                        return;
+                    end
+                    assertsafe(unitTarget == "player");
+
+                    if action == "PARRY" then
+                        SAO:Debug(Module, "Parry-counter triggered by parry");
+                        cancelMaxDurationTimer(state);
+
+                        state.parried = true;
+                        bucket:setCustom(true);
+
+                        -- Effect will end after x seconds no matter what, unless refreshed by another parry
+                        startMaxDurationTimer(bucket, state, maxDuration, function(bucket, state)
+                            state.parried = false;
+                            bucket:setCustom(false);
+                        end);
+                    end
+                end,
+                [{"UNIT_SPELLCAST_SENT", "player"}] = function(bucket, state, unitTarget, target, castGUID, spellID)
+                    if issecretvalue and (issecretvalue(unitTarget) or issecretvalue(spellID)) then
+                        return;
+                    end
+                    assertsafe(unitTarget == "player");
+
+                    if counterMapOfSpellIDs[spellID] then
+                        SAO:Debug(Module, "Parry-counter reset due to spell cast");
+                        cancelMaxDurationTimer(state);
+                        state.parried = false;
+                        bucket:setCustom(false);
+                    end
+                end,
+                ["PLAYER_DEAD"] = function(bucket, state)
+                    SAO:Debug(Module, "Parry-counter reset due to player death");
+                    cancelMaxDurationTimer(state);
+                    state.parried = false;
+                    bucket:setCustom(false);
+                end,
+            },
+        }
+    end,
+
+    createPropForInstantCast = function(instantSpellID, nonInstantSpellID)
+        local getCastTime = function(spellID)
+            if C_Spell and C_Spell.GetSpellInfo then
+                local spellInfo = C_Spell.GetSpellInfo(spellID);
+                if not spellInfo or (issecretvalue and issecretvalue(spellInfo.castTime)) then
+                    return nil;
+                end
+                return spellInfo.castTime;
+            end
+
+            local _, _, _, castTime = GetSpellInfo(spellID);
+            return castTime;
+        end;
+
+        local isActivated = function(bucket, state)
+            local isInstantSpellKnown = IsSpellKnownOrOverridesKnown == nil
+                or IsSpellKnownOrOverridesKnown(instantSpellID);
+            if not isInstantSpellKnown then
+                return false;
+            end
+
+            local instantCastTime = getCastTime(instantSpellID);
+            if type(instantCastTime) ~= 'number' or instantCastTime ~= 0 then
+                return false;
+            end
+
+            if nonInstantSpellID ~= nil then
+                local nonInstantCastTime = getCastTime(nonInstantSpellID);
+                if type(nonInstantCastTime) ~= 'number' or nonInstantCastTime == 0 then
+                    return false;
+                end
+            end
+
+            return true;
+        end;
+
+        return {
+            isActivated = isActivated,
+            events = {
+                [{"UNIT_AURA", "player"}] = function(bucket, state, unitTarget)
+                    assertsafe(unitTarget == "player");
+                    bucket:setCustom(isActivated(bucket, state));
+                end,
+                ["PLAYER_DEAD"] = function(bucket, state)
+                    bucket:setCustom(false);
+                end,
+            },
+        }
+    end,
+
+    createPropForOverpower = function(overpowerSpellIDs, maxDuration, mandatorySpellIDs)
+        local overpowerMapOfSpellIDs = createMapOfSpellIDs(overpowerSpellIDs);
+        if not mandatorySpellIDs then
+            mandatorySpellIDs = overpowerSpellIDs; -- Assume mandatory spells are the same as overpower spells if not provided
+        end
+        for _, mandatorySpellID in ipairs(mandatorySpellIDs) do
+            if not C_Spell.GetSpellInfo(mandatorySpellID) then --[[BEGIN_DEV_ONLY]]
+                SAO:Error(Module, "Invalid mandatory spell ID", tostring(mandatorySpellID));
+            end --[[END_DEV_ONLY]]
+        end
+        return {
+            isActivated = function(bucket, state)
+                return state.overpowered == true;
+            end,
+            events = {
+                [{"UNIT_POWER_UPDATE", "player"}] = function(bucket, state, unitTarget, powerType)
+                    if issecretvalue and (issecretvalue(unitTarget) or issecretvalue(powerType)) then
+                        return;
+                    end
+                    assertsafe(unitTarget == "player");
+
+                    if powerType ~= "COMBO_POINTS" then
+                        return;
+                    end
+
+                    local cp = UnitPower("player", EnumComboPoints);
+                    local nbComboPoints;
+                    if canaccessvalue(cp) and type(cp) == 'number' then
+                        nbComboPoints = cp;
+                    else
+                        nbComboPoints = state.nbComboPoints or 0;
+                    end
+
+                    local previousComboPoints = state.nbComboPoints or 0;
+
+                    if nbComboPoints == previousComboPoints then
+                        return;
+                    end
+
+                    local hasWonComboPoints = nbComboPoints > previousComboPoints;
+                    local hasResetComboPoints = nbComboPoints == 0 and previousComboPoints ~= 0;
+
+                    state.nbComboPoints = nbComboPoints;
+
+                    local isMandatorySpellKnown = false;
+                    for _, mandatorySpellID in ipairs(mandatorySpellIDs) do
+                        if IsSpellKnownOrOverridesKnown == nil or IsSpellKnownOrOverridesKnown(mandatorySpellID) then
+                            isMandatorySpellKnown = true; -- At least one mandatory spell is enough
+                            break;
+                        end
+                    end
+                    if hasWonComboPoints and not isMandatorySpellKnown then
+                        SAO:Debug(Module, "Combo points increased but mandatory spell not known");
+                    end
+
+                    if hasWonComboPoints and isMandatorySpellKnown then
+                        SAO:Debug(Module, "Combo points increased"..", ".."meaning Overpower is available");
+                        cancelMaxDurationTimer(state);
+
+                        -- Increased combo points, which indicates Overpower became available or was refreshed
+                        state.overpowered = true;
+                        bucket:setCustom(true);
+
+                        -- Effect will end after x seconds no matter what, unless refreshed by another combo point
+                        startMaxDurationTimer(bucket, state, maxDuration, function(bucket, state)
+                            state.overpowered = false;
+                            bucket:setCustom(false);
+                        end);
+
+                        return;
+                    end
+
+                    if hasResetComboPoints then
+                        SAO:Debug(Module, "Combo points dropped to 0"..", ".."Overpower no longer available");
+                        cancelMaxDurationTimer(state);
+                        state.overpowered = false;
+                        bucket:setCustom(false);
+                    end
+                end,
+                -- [{"UNIT_SPELLCAST_SENT", "player"}] = function(bucket, state, unitTarget, target, castGUID, spellID)
+                --     if issecretvalue and (issecretvalue(unitTarget) or issecretvalue(spellID)) then
+                --         return;
+                --     end
+                --     assertsafe(unitTarget == "player");
+
+                --     if overpowerMapOfSpellIDs[spellID] then
+                --         SAO:Debug(Module, "Overpower reset due to spell cast");
+                --         if state.nbComboPoints > 0 then
+                --             state.nbComboPoints = state.nbComboPoints - 1; -- Virtually decrease combo points due to spell cast
+                --         end
+                --         state.overpowered = state.nbComboPoints > 0;
+                --         bucket:setCustom(state.overpowered);
+                --     end
+                -- end,
+                ["PLAYER_DEAD"] = function(bucket, state)
+                    SAO:Debug(Module, "Overpower reset due to player death");
+                    cancelMaxDurationTimer(state);
+                    state.nbComboPoints = 0;
+                    state.overpowered = false;
+                    bucket:setCustom(false);
+                end,
+            },
+        }
+    end,
+
+    createPropForGeneratorSpender = function(generatorSpellIDs, spenderSpellIDs, maxDuration, mandatorySpenderSpellIDs)
+        local generatorMapOfSpellIDs = createMapOfSpellIDs(generatorSpellIDs);
+        local spenderMapOfSpellIDs = createMapOfSpellIDs(spenderSpellIDs);
+
+        if not mandatorySpenderSpellIDs then
+            mandatorySpenderSpellIDs = {spenderSpellIDs[1]}; -- By default, assume the first spender spell is a mandatory spell ID
+        end
+        local isMandatorySpellUsable = function()
+            for _, spellID in ipairs(mandatorySpenderSpellIDs) do
+                assertsafe(C_Spell and C_Spell.IsSpellUsable);
+                local isActionUsable, notEnoughPower = C_Spell.IsSpellUsable(spellID);
+                if isActionUsable or notEnoughPower then
+                    return true, spellID;
+                end
+            end
+            return false, nil;
+        end;
+
+        return {
+            isActivated = function(bucket, state)
+                return state.generated == true;
+            end,
+            events = {
+                [{"UNIT_SPELLCAST_SUCCEEDED", "player"}] = function(bucket, state, unitTarget, castGUID, spellID, castBarID)
+                    if issecretvalue and (issecretvalue(unitTarget) or issecretvalue(spellID)) then
+                        return;
+                    end
+                    assertsafe(unitTarget == "player");
+
+                    if generatorMapOfSpellIDs[spellID] then
+                        local mandatoryUsable, mandatorySpellID = isMandatorySpellUsable();
+                        SAO:Debug(Module, "Mandatory spell usable", mandatoryUsable, mandatorySpellID);
+                        if mandatoryUsable then
+                            SAO:Debug(Module, "Generator spell has been cast and a mandatory spell is usable: generated state activated");
+                            cancelMaxDurationTimer(state);
+
+                            state.generated = true;
+                            bucket:setCustom(true);
+
+                            startMaxDurationTimer(bucket, state, maxDuration, function(bucket, state)
+                                SAO:Debug(Module, "Generator spell duration expired");
+                                state.generated = false;
+                                bucket:setCustom(false);
+                            end);
+                        end
+                    elseif spenderMapOfSpellIDs[spellID] then
+                        SAO:Debug(Module, "Spender spell has been cast: generated state reset");
+                        cancelMaxDurationTimer(state);
+
+                        state.generated = false;
+                        bucket:setCustom(false);
+                    end
+                end,
+                ["PLAYER_DEAD"] = function(bucket, state)
+                    SAO:Debug(Module, "Generated state reset due to player death");
+                    cancelMaxDurationTimer(state);
+                    state.generated = false;
+                    bucket:setCustom(false);
+                end,
+            },
+        }
+    end,
+}

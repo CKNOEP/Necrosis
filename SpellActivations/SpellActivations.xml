@@ -1,6 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
 	<Script file="libs/LibStub/LibStub.lua"/>
 	<Script file="libs/LibButtonGlow-1.0/LibButtonGlow-1.0.lua"/>
+	<Script file="components/constants.lua"/>
 	<Script file="components/project.lua"/>
 	<Script file="components/util.lua"/>
 	<Script file="components/aura.lua"/>
@@ -22,6 +23,7 @@
 	<Script file="components/variable.lua"/>
 	<Script file="variables/actionusable.lua"/>
 	<Script file="variables/aurastacks.lua"/>
+	<Script file="variables/custom.lua"/>
 	<Script file="variables/execute.lua"/>
 	<Script file="variables/holypower.lua"/>
 	<Script file="variables/itemset.lua"/>

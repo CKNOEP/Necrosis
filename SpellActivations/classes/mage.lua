@@ -10,11 +10,11 @@ local UnitGUID = UnitGUID
 local UnitHealth = UnitHealth
 
 local clearcastingVariants; -- Lazy init in lazyCreateClearcastingVariants()
-local isCompatibleWithClearcasting = not SAO.IsRetail() and not SAO.IsForever();
+local isCompatibleWithClearcasting = not SAO.IsProject(SAO.FOREVER + SAO.RETAIL);
 
-local isCompatibleWithFrozen = not SAO.IsRetail() and not SAO.IsForever();
+local isCompatibleWithFrozen = not SAO.IsProject(SAO.FOREVER + SAO.RETAIL);
 
-local isCompatibleWithCustomHotStreak = not SAO.IsRetail() and not SAO.IsForever();
+local isCompatibleWithCustomHotStreak = not SAO.IsProject(SAO.FOREVER + SAO.RETAIL + SAO.MOP);
 
 local arcaneExplosion = 1449;
 local arcaneMissiles = 5143;
@@ -56,24 +56,24 @@ HotStreakHandler.init = function(self, talentName)
     local balefire_bolt_sod_ids = { 428878 }
 
     self.spells = {}
-    local function addSpellPack(spellPack)
+    local function addSpellPack(spellPack, project)
+        if project and not SAO.IsProject(project) then
+            return;
+        end
         for _, spellID in pairs(spellPack) do
             self.spells[spellID] = true;
         end
     end
     addSpellPack(fire_blast_ids);
-    addSpellPack(fire_blast_sod_ids);
+    addSpellPack(fire_blast_sod_ids, SAO.SOD);
     addSpellPack(fireball_ids);
     addSpellPack(frostfire_bolt_ids);
-    addSpellPack(frostfire_bolt_sod_ids);
+    addSpellPack(frostfire_bolt_sod_ids, SAO.SOD);
     addSpellPack(scorch_ids);
-    if SAO.IsCata() then
-        addSpellPack(pyroblast_cata_ids);
-    else
-        addSpellPack(living_bomb_ids);
-        addSpellPack(living_bomb_sod_ids);
-    end
-    addSpellPack(balefire_bolt_sod_ids);
+    addSpellPack(pyroblast_cata_ids, SAO.CATA);
+    addSpellPack(living_bomb_ids, SAO.WRATH);
+    addSpellPack(living_bomb_sod_ids, SAO.SOD);
+    addSpellPack(balefire_bolt_sod_ids, SAO.SOD);
 
     local _, _, tab, index = SAO:GetTalentByName(talentName);
     if (tab and index) then
@@ -118,7 +118,7 @@ end
 
 local function activateHeatingUp(self, spellID)
     -- Heating Up uses the Hot Streak texture, but scaled at 50%
-    self:ActivateOverlay(0, spellID, self.TexName["hot_streak"], "Left + Right (Flipped)", 0.5, 255, 255, 255, false, nil, nil, true);
+    self:ActivateOverlay(0, spellID, self.TexName["hot_streak"], "Left + Right (Flipped)", 0.5, 255, 255, 255, 255, false, nil, nil, true);
 end
 
 local function deactivateHeatingUp(self, spellID)
@@ -270,7 +270,7 @@ local FrozenHandler = {
 
     saoTexture = "frozen_fingers",
     saoPosition = SAO.IsCata() and "Top" or "Top (CW)", -- Re-orient in Cataclysm because former effect had different orientation
-    saoScaleFactor = (SAO.IsEra() or SAO.IsTBC()) and 1 or 0.75, -- Scaling down on Wrath and Cataclysm because of conflict
+    saoScaleFactor = SAO.IsProject(SAO.FOREVER + SAO.ERA + SAO.TBC) and 1 or 0.75, -- Scaling down on Wrath and Cataclysm because of conflict
 
     -- Constants that will be initialized at init()
     allSpellIDs = {},
@@ -315,7 +315,7 @@ local FrozenHandler = {
                 SAO:GetSpellName(self.deep_freeze_sod[1]),
             });
         else
-            --assert(SAO.IsProject(SAO.CATA_AND_ONWARD))
+            --assertsafe(SAO.IsProject(SAO.CATA_AND_ONWARD))
             -- Starting from Cataclysm, the spell ID is enough to identify the spell
             SAO:RegisterGlowIDs({
                 self.ice_lance[1],
@@ -447,7 +447,7 @@ local FrozenHandler = {
         local hasSAO = not saoOption or type(saoOption[0]) == "nil" or saoOption[0];
         if (hasSAO) then
             local endTime = self:getEndTime();
-            SAO:ActivateOverlay(0, self.freezeID, SAO.TexName[self.saoTexture], self.saoPosition, self.saoScaleFactor, 255, 255, 255, false, nil, endTime);
+            SAO:ActivateOverlay(0, self.freezeID, SAO.TexName[self.saoTexture], self.saoPosition, self.saoScaleFactor, 255, 255, 255, 255, false, nil, endTime);
         end
 
         -- GABs
@@ -499,19 +499,18 @@ local FrozenHandler = {
 local function customLogin(self, ...)
     -- Must initialize class on PLAYER_LOGIN instead of registerClass
     -- Because we need the talent tree, which is not always available right off the bat
-    local hotStreakSpellName;
-    if SAO.IsProject(SAO.MOP_AND_ONWARD) then
-        -- Invalidate hotStreakSpellName to avoid using HotStreakHandler, which is deprecated from Mists of Pandaria
-        hotStreakSpellName = nil;
-    elseif SAO.IsSoD() then
-        hotStreakSpellName = self:GetSpellName(hotStreakSoDSpellID);
-    elseif SAO.IsCata() then
-        hotStreakSpellName = self:GetSpellName(improvedHotStreakSpellID);
-    else
-        hotStreakSpellName = self:GetSpellName(hotStreakSpellID);
-    end
-    if (hotStreakSpellName) then
-        HotStreakHandler:init(hotStreakSpellName);
+    if isCompatibleWithCustomHotStreak then
+        local hotStreakSpellName;
+        if SAO.IsSoD() then
+            hotStreakSpellName = self:GetSpellName(hotStreakSoDSpellID);
+        elseif SAO.IsCata() then
+            hotStreakSpellName = self:GetSpellName(improvedHotStreakSpellID);
+        else
+            hotStreakSpellName = self:GetSpellName(hotStreakSpellID);
+        end
+        if (hotStreakSpellName) then
+            HotStreakHandler:init(hotStreakSpellName);
+        end
     end
 
     if isCompatibleWithFrozen then
@@ -522,7 +521,9 @@ local function customLogin(self, ...)
 end
 
 local function customCLEU(self, ...)
-    hotStreakCLEU(self, ...);
+    if isCompatibleWithCustomHotStreak then
+        hotStreakCLEU(self, ...);
+    end
     if FrozenHandler.initialized then
         FrozenHandler:cleu();
     end
@@ -629,6 +630,25 @@ local function useArcaneMissiles()
     end
 end
 
+local function useMissileBarrage()
+    if SAO.IsSoD() then
+    	-- Blue-ish, slightly smaller, to avoid confusion and overlap with Arcane Blast
+        SAO:RegisterAura("missile_barrage", 0, 400589, "arcane_missiles", "Left + Right (Flipped)", 0.8, 103, 184, 238, true, { SAO:GetSpellName(arcaneMissiles) });
+    elseif SAO.IsWrath() then
+        SAO:RegisterAura("missile_barrage", 0, 44401, "arcane_missiles", "Left + Right (Flipped)", 1, 255, 255, 255, true, { SAO:GetSpellName(arcaneMissiles) });
+    else
+        SAO:CreateEffect(
+            "missile_barrage",
+            SAO.FOREVER,
+            400589,
+            "aura",
+            {
+                overlay = { texture = "arcane_missiles", position = "Left + Right (Flipped)", outer = 0.32, level = 5 },
+            }
+        );
+    end
+end
+
 local function useArcaneBlast()
     if SAO.IsSoD() then
         local arcaneBlastSoDBuff = 400573;
@@ -646,26 +666,120 @@ local function useArcaneBlast()
     end
 end
 
-local function useFingersOfFrost()
-    local fingersOfFrostBuff = 44544;
-    local hash0Stacks = SAO:HashNameFromStacks(0);
-    local hash2Stacks = SAO:HashNameFromStacks(2);
+local function useArcaneTunneling()
     SAO:CreateEffect(
-        "fingers_of_frost",
-        SAO.MOP,
-        fingersOfFrostBuff,
+        "arcane_tunneling",
+        SAO.SOD,
+        1226406, -- Arcane Tunneling (buff)
         "aura",
         {
-            aka = {
-                [SAO.MOP] = 126084, -- Fingers of Frost (second charge)
+            overlays = {
+                { texture = "serendipity", position = "Left (CW)"  , outer = 0.6, scale = 0.9, level = 9, option = false },
+                { texture = "serendipity", position = "Right (CCW)", outer = 0.6, scale = 0.9, level = 9, option = true },
             },
-            overlays = { -- Slightly bigger to avoid overlap with Arcane Missiles, and slightly dimmer to compensate
-                { stacks = 1, texture = "frozen_fingers", position = "Left",                   scale = 1.1, color = { 222, 222, 222 }, option = false },
-                { stacks = 2, texture = "frozen_fingers", position = "Left + Right (Flipped)", scale = 1.1, color = { 222, 222, 222 }, option = { setupHash = hash0Stacks, testHash = hash2Stacks } },
-            },
-            buttons = { FrozenHandler.ice_lance[1], FrozenHandler.deep_freeze[1], default = { option = { isNative = true } } }, -- Already glowing natively
         }
     );
+end
+
+local function useClearcasting()
+    local clearcastingBuff = SAO.IsRetail() and 276743 or 12536; -- Clearcasting (Mage)
+    SAO:CreateEffect(
+        "clearcasting",
+        SAO.FOREVER + SAO.RETAIL,
+        clearcastingBuff,
+        "aura",
+        {
+            overlay = { texture = "genericarc_05", position = "Left + Right (Flipped)", outer = 0.75, pulse = false, level = 7 },
+        }
+    );
+
+    SAO:CreateEffect(
+        "wits_end",
+        SAO.FOREVER,
+        1300140, -- Wit's End (buff)
+        "aura",
+        {
+            overlay = { texture = "genericarc_05", position = "Left + Right (Flipped)", outer = 0.6, pulse = false, level = 8,
+                color = SAO.Constants.OverlayGenericColors.Mana,
+            },
+        }
+    );
+end
+
+local function useFreezeDebuff()
+    local freezeID = 5276; -- Not really a 'Frozen' spell ID, but the name should help players identify the intent
+
+    local frozenAKAs = {};
+    local addSpellIDCandidates = function(ids)
+        for _, id in pairs(ids) do
+            if SAO:GetSpellName(id) then
+                table.insert(frozenAKAs, id);
+            end
+        end
+    end;
+    addSpellIDCandidates(FrozenHandler.frostbite);
+    addSpellIDCandidates(FrozenHandler.frost_nova);
+    addSpellIDCandidates(FrozenHandler.freezing_trap);
+    addSpellIDCandidates(FrozenHandler.freeze);
+    addSpellIDCandidates(FrozenHandler.shattered_barrier);
+    addSpellIDCandidates(FrozenHandler.deep_freeze);
+    addSpellIDCandidates(FrozenHandler.deep_freeze_sod);
+    addSpellIDCandidates(FrozenHandler.hungering_cold);
+    addSpellIDCandidates(FrozenHandler.improved_cone_of_cold);
+    addSpellIDCandidates(FrozenHandler.ring_of_frost);
+
+    SAO:CreateEffect(
+        "freeze",
+        SAO.FOREVER,
+        freezeID, -- Not the real spellID, but useful because it has an informative "Freeze" name and icon
+        "aura",
+        {
+            aka = frozenAKAs, -- Actual list of spell IDs happening in game
+            auraProps = { debuff = true },
+            overlay = { texture = "frozen_fingers", position = "Top (CW)", pulse = false },
+        }
+    );
+end
+
+local function useFingersOfFrost()
+    local hash0Stacks = SAO:HashNameFromStacks(0);
+    local hash1Stack  = SAO:HashNameFromStacks(1);
+    local hash2Stacks = SAO:HashNameFromStacks(2);
+    if SAO.IsMoP() then
+        local fingersOfFrostBuff = 44544;
+        SAO:CreateEffect(
+            "fingers_of_frost",
+            SAO.MOP,
+            fingersOfFrostBuff,
+            "aura",
+            {
+                aka = 126084, -- Fingers of Frost (second charge)
+                overlays = { -- Slightly bigger to avoid overlap with Arcane Missiles, and slightly dimmer to compensate
+                    { stacks = 1, texture = "frozen_fingers", position = "Left",                   scale = 1.1, color = { 222, 222, 222 }, option = false },
+                    { stacks = 2, texture = "frozen_fingers", position = "Left + Right (Flipped)", scale = 1.1, color = { 222, 222, 222 }, option = { setupHash = hash0Stacks, testHash = hash2Stacks } },
+                },
+                buttons = { FrozenHandler.ice_lance[1], FrozenHandler.deep_freeze[1], default = { option = { isNative = true } } }, -- Already glowing natively
+            }
+        );
+    elseif SAO.IsForever() or SAO.IsRetail() then
+        local fingersOfFrostBuff = SAO.IsForever() and 400670 or 44544;
+        SAO:CreateEffect(
+            "fingers_of_frost",
+            SAO.FOREVER + SAO.RETAIL,
+            fingersOfFrostBuff,
+            "aura",
+            {
+                overlays = {
+                    -- In Forever/Retail, 'stacks' determines is the minimum number of stacks, not the exact number
+                    { stacks = 1, texture = "frozen_fingers", position = "Left",            level = 1, option = false },
+                    { stacks = 2, texture = "frozen_fingers", position = "Right (Flipped)", level = 1, option = {
+                        setupHash = hash0Stacks,
+                        testHash = { hash1Stack, hash2Stacks }
+                    } },
+                },
+            }
+        );
+    end
 end
 
 local function useBrainFreeze()
@@ -679,6 +793,17 @@ local function useBrainFreeze()
             overlay = { texture = "brain_freeze", position = "Top" },
             button = { spellID = frostfireBolt, option = { isNative = true } }, -- Already glowing natively
         }
+    );
+end
+
+local function useIceBarrier()
+    local iceBarrier = 11426;
+    SAO:CreateEffect(
+        "ice_barrier",
+        SAO.FOREVER,
+        iceBarrier,
+        "counter",
+        { combatOnly = true }
     );
 end
 
@@ -707,6 +832,26 @@ local function useHeatingUpAndHotStreak()
             button = { spellID = pyroblast, option = { isNative = true } }, -- Already glowing natively
         }
     );
+
+    SAO:CreateEffect(
+        "heating_up_forever",
+        SAO.FOREVER,
+        400625,
+        "aura",
+        {
+            overlays = {
+                -- In Forever/Retail, 'stacks' determines is the minimum number of stacks, not the exact number
+                default = { texture = "hot_streak", position = "Left + Right (Flipped)" },
+                { stacks = 1, outer = -0.25, scale = 0.5, pulse = false, text = false, level = 2, color = { 200, 200, 200 }, option = false },
+                { stacks = 2, outer = -0.20, scale = 0.7, pulse = false, text = false, level = 3, color = { 222, 222, 222 }, option = {
+                    subText = SAO:NbStacks(1,2), -- "1-2 Stacks"
+                    setupHash = SAO:HashNameFromStacks(0),
+                    testHash = { SAO:HashNameFromStacks(1), SAO:HashNameFromStacks(2) },
+                } },
+                { stacks = 3, outer = -0.15, scale = 0.9, pulse = true , text = true, level = 4, color = { 255, 255, 255 }, option = true },
+            },
+        }
+    );
 end
 
 local function registerFire(self)
@@ -722,13 +867,13 @@ local function registerFire(self)
         self:RegisterAura("hot_streak_full", 0, hotStreakSpellID, "hot_streak", "Left + Right (Flipped)", 1, 255, 255, 255, true, { self:GetSpellName(pyroblast) });
     elseif self.IsCata() then
         self:RegisterAura("hot_streak_full", 0, hotStreakSpellID, "hot_streak", "Left + Right (Flipped)", 1, 255, 255, 255, true, { pyroblastBang });
-    elseif self.IsMoP() or self.IsRetail() then
+    elseif self.IsProject(SAO.FOREVER + SAO.MOP + SAO.RETAIL) then
         useHeatingUpAndHotStreak();
     end
-    if not self.IsMoP() and not self.IsRetail() then
+    if self.IsProject(SAO.SOD + SAO.WRATH + SAO.CATA) then
         self:RegisterAura("hot_streak_half", 0, heatingUpSpellID, "hot_streak", "Left + Right (Flipped)", 0.5, 255, 255, 255, false); -- Does not exist, but define it for option testing
     end
-    if not self.IsCata() then
+    if self.IsProject(SAO.SOD + SAO.WRATH) then
         self:RegisterAura("hot_streak_duo", 0, hotStreakHeatingUpSpellID, "hot_streak", "Left + Right (Flipped)", 0.5, 255, 255, 255, false); -- Does not exist, but define it for option testing
         self:RegisterAura("hot_streak_duo", 0, hotStreakHeatingUpSpellID, "hot_streak", "Left + Right (Flipped)", 1, 255, 255, 255, true); -- Does not exist, but define it for option testing
     end
@@ -738,10 +883,10 @@ local function registerFire(self)
 end
 
 local function registerFrost(self)
-    if not self.IsCata() then
-        self:RegisterAura("freeze", 0, FrozenHandler.fakeSpellID, FrozenHandler.saoTexture, "Top (CW)", FrozenHandler.saoScaleFactor, 255, 255, 255, false);
-    else
-        self:RegisterAura("freeze", 0, FrozenHandler.fakeSpellID, FrozenHandler.saoTexture, "Top", FrozenHandler.saoScaleFactor, 255, 255, 255, false);
+    if self.IsProject(SAO.ERA + SAO.TBC + SAO.WRATH + SAO.CATA + SAO.MOP) then
+        self:RegisterAura("freeze", 0, FrozenHandler.fakeSpellID, FrozenHandler.saoTexture, FrozenHandler.saoPosition, FrozenHandler.saoScaleFactor, 255, 255, 255, false);
+    elseif self.IsProject(SAO.FOREVER) then
+        useFreezeDebuff();
     end
 
     if self.IsSoD() then
@@ -759,7 +904,7 @@ local function registerFrost(self)
         self:RegisterAura("fingers_of_frost_1", 1, 44544, "frozen_fingers", "Left (CCW)", 1.1, 222, 222, 222, true, iceLanceAndDeepFreeze);
         self:RegisterAura("fingers_of_frost_2", 2, 44544, "frozen_fingers", "Left (CCW)", 1.1, 222, 222, 222, true, iceLanceAndDeepFreeze);
         self:RegisterAura("fingers_of_frost_2", 2, 44544, "frozen_fingers", "Right (CW)", 1.1, 222, 222, 222, true); -- no need to re-glow iceLanceAndDeepFreeze for right texture
-    elseif self.IsMoP() then
+    elseif self.IsProject(SAO.FOREVER + SAO.MOP + SAO.RETAIL) then
         useFingersOfFrost();
     end
 
@@ -772,17 +917,14 @@ local function registerFrost(self)
     elseif self.IsMoP() then
         useBrainFreeze();
     end
+
+    useIceBarrier();
 end
 
 local function registerArcane(self)
     useArcaneMissiles();
 
-    if self.IsSoD() then
-    	-- Blue-ish, slightly smaller, to avoid confusion and overlap with Arcane Blast
-        self:RegisterAura("missile_barrage", 0, 400589, "arcane_missiles", "Left + Right (Flipped)", 0.8, 103, 184, 238, true, { self:GetSpellName(arcaneMissiles) });
-    elseif self.IsWrath() then
-        self:RegisterAura("missile_barrage", 0, 44401, "arcane_missiles", "Left + Right (Flipped)", 1, 255, 255, 255, true, { self:GetSpellName(arcaneMissiles) });
-    end
+    useMissileBarrage();
 
     if self.IsCata() then
         local arcanePotency1 = 57529;
@@ -804,17 +946,41 @@ local function registerArcane(self)
     if isCompatibleWithClearcasting then
         lazyCreateClearcastingVariants(self);
         if clearcastingVariants then
-            self:RegisterAura("clearcasting", 0, 12536, clearcastingVariants.textureFunc, "Left + Right (Flipped)", 1.5, 192, 192, 192, false);
+            self:CreateEffect(
+                "clearcasting",
+                SAO.ALL_PROJECTS, -- Not really all projects, we will end up here if and only if the project is compatible with clearcasting
+                12536,
+                "aura",
+                {
+                    overlay = {
+                        texture = clearcastingVariants.textureFunc,
+                        position = "Left + Right (Flipped)",
+                        outer = 0.5,
+                        pulse = false,
+                        option = { variants = clearcastingVariants },
+                    },
+                }
+            );
         end
     end
 
     useArcaneBlast();
+
+    useArcaneTunneling();
+
+    useClearcasting();
+end
+
+local function registerItems(self)
+    SAO:CreateRevelationEffect("revelation_mage", 1248808); -- 1248808 Mage buff
+    SAO:CreateInsightEffect("insight_mage");
 end
 
 local function registerClass(self)
     registerArcane(self);
     registerFire(self);
     registerFrost(self);
+    registerItems(self);
 end
 
 local function loadOptions(self)
@@ -862,14 +1028,6 @@ local function loadOptions(self)
 
     local oneToThreeStacks = self:NbStacks(1, 3);
     local fourStacks = self:NbStacks(4);
-
-    if isCompatibleWithClearcasting then
-        -- Clearcasting variants
-        lazyCreateClearcastingVariants(self);
-        if clearcastingVariants then
-            self:AddOverlayOption(clearcastingTalent, clearcastingBuff, 0, nil, clearcastingVariants);
-        end
-    end
 
     if self.IsSoD() then
         self:AddOverlayOption(missileBarrageSoDRune, missileBarrageSoDBuff);

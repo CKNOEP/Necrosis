@@ -4,7 +4,7 @@
 		<Animations>
 			<AnimationGroup name="$parentAnimIn" parentKey="animIn">
 				<Alpha fromAlpha="0" toAlpha="0.5" duration="0.1" order="1" parentKey="alpha1">
-					<!-- Split alpha animation in 2 steps , whose goal in to plug in a function to circumvent a bug with pulse animations -->
+					<!-- Split alpha animation in 2 steps, whose goal in to plug in a function to circumvent a bug with pulse animations -->
 					<!-- If this script is not called slightly early (0.1 secs in, instead of 0.2 sec), starting the pulse may cause a weird flash -->
 					<Scripts>
 						<OnFinished function="SpellActivationOverlayTexture_PreStartPulse"/>
@@ -17,7 +17,7 @@
 				</Scripts>
 			</AnimationGroup>
 			<AnimationGroup name="$parentAnimOut" parentKey="animOut">
-				<Alpha fromAlpha="1" toAlpha="0" duration="0.1">
+				<Alpha fromAlpha="1" toAlpha="0" duration="0.1" parentKey="alpha1">
 					<Scripts>
 						<OnFinished function="SpellActivationOverlayTexture_OnFadeOutFinished"/>
 					</Scripts>
@@ -102,42 +102,56 @@
 			<OnShow function="SpellActivationOverlayTexture_OnShow"/>
 		</Scripts>
 	</Frame>
-	<Frame name="SAOAuraButtonTemplate" virtual="true">
-		<Animations>
-			<AnimationGroup parentKey="pulse" looping="REPEAT">
-				<Scale scaleX="1.08" scaleY="1.08" duration="0.5" smoothing="IN_OUT" order="1"/>
-				<Scale scaleX="0.9259" scaleY="0.9259" duration="0.5" smoothing="IN_OUT" order="2"/>
-			</AnimationGroup>
-		</Animations>
+	<Frame name="SpellActivationOverlayDurationTextTemplate" virtual="true" hidden="true">
 		<Layers>
-			<Layer level="ARTWORK">
-				<Texture parentKey="auraIcon" setAllPoints="true"/>
-			</Layer>
 			<Layer level="OVERLAY">
-				<Texture parentKey="customTexture" setAllPoints="true">
-					<Animations>
-						<AnimationGroup parentKey="fadeIn" setToFinalAlpha="true">
-							<Alpha fromAlpha="0" toAlpha="1" duration="1.5"/>
-						</AnimationGroup>
-					</Animations>
-				</Texture>
-				<FontString parentKey="count" inherits="NumberFontNormal">
-					<Anchors>
-						<Anchor point="BOTTOMRIGHT" x="-8" y="8"/>
-					</Anchors>
-				</FontString>
+				<FontString parentKey="text" font="NumberFontNormal" setAllPoints="true" justifyH="CENTER" justifyV="MIDDLE"/>
 			</Layer>
 		</Layers>
+		<Scripts>
+			<OnUpdate function="SpellActivationOverlayDuration_OnUpdate"/>
+		</Scripts>
+	</Frame>
+	<Frame name="SAOAuraButtonTemplate" virtual="true">
 		<Frames>
-			<Cooldown
-				parentKey="cooldown"
-				inherits="CooldownFrameTemplate"
-				setAllPoints="true"
-				drawBling="false"
-				drawEdge="false"
-				drawSwipe="false"
-				hideCountdownNumbers="true">
-			</Cooldown>
+			<Frame parentKey="pulsableItem" setAllPoints="true">
+				<Frames>
+					<StatusBar parentKey="applicationBar" setAllPoints="true" hidden="true" clipChildren="false" fillStyle="Standard">
+						<Frames>
+							<Cooldown parentKey="cooldown" inherits="CooldownFrameTemplate" setAllPoints="true" drawBling="false" drawEdge="false" drawSwipe="false" hideCountdownNumbers="true" reverse="true"/>
+							<StatusBar parentKey="durationBar" setAllPoints="true" orientation="VERTICAL" fillStyle="Center">
+								<BarTexture>
+									<Color r="1" g="1" b="1" a="0"/>
+								</BarTexture>
+							</StatusBar>
+						</Frames>
+						<Layers>
+							<!-- <Layer level="ARTWORK">
+								<Texture parentKey="auraIcon" setAllPoints="true"/>
+							</Layer> -->
+							<Layer level="OVERLAY">
+								<Texture parentKey="customTexture" setAllPoints="true">
+									<Animations>
+										<AnimationGroup parentKey="pulse" looping="REPEAT">
+											<Scale scaleX="1.08" scaleY="1.08" duration="0.5" smoothing="IN_OUT" order="1"/>
+											<Scale scaleX="0.9259" scaleY="0.9259" duration="0.5" smoothing="IN_OUT" order="2"/>
+										</AnimationGroup>
+									</Animations>
+								</Texture>
+								<MaskTexture parentKey="durationMask" file="Interface/Addons/SpellActivationOverlay/textures/mask" hWrapMode="CLAMP" vWrapMode="CLAMP"/>
+								<FontString parentKey="durationText" font="NumberFontNormal" setAllPoints="true" justifyH="CENTER" justifyV="MIDDLE"/>
+							</Layer>
+						</Layers>
+					</StatusBar>
+				</Frames>
+			</Frame>
+			<Frame parentKey="staticItem" setAllPoints="true">
+				<Layers>
+					<Layer level="OVERLAY">
+						<FontString parentKey="applicationCount" font="NumberFontNormal" setAllPoints="true" justifyH="CENTER" justifyV="MIDDLE"/>
+					</Layer>
+				</Layers>
+			</Frame>
 		</Frames>
 	</Frame>
 	<Frame name="SpellActivationOverlayContainerFrame" parent="UIParent">
@@ -161,9 +175,10 @@
 						</Scripts>
 					</AnimationGroup>
 					<AnimationGroup name="$parentLeavingCombatAnim" parentKey="combatAnimOut" setToFinalAlpha="true">
-						<Alpha order="1" duration="0.2"  fromAlpha="1"   toAlpha="0.5"/>
-						<Alpha order="2" duration="57.8" fromAlpha="0.5" toAlpha="0.5"/>
-						<Alpha order="3" duration="2"    fromAlpha="0.5" toAlpha="0"/>
+						<Alpha order="1" duration="0.5" fromAlpha="1"   toAlpha="0.7"/>
+						<Alpha order="2" duration="2.5" fromAlpha="0.7" toAlpha="0.6"/>
+						<Alpha order="3" duration="55"  fromAlpha="0.6" toAlpha="0.5"/>
+						<Alpha order="4" duration="2"   fromAlpha="0.5" toAlpha="0"/>
 						<Scripts>
 							<OnPlay function="SpellActivationOverlayFrame_OnLeaveCombat"/>
 						</Scripts>
@@ -172,7 +187,6 @@
 				<Scripts>
 					<OnLoad function="SpellActivationOverlay_OnLoad"/>
 					<OnEvent function="SpellActivationOverlay_OnEvent"/>
-					<OnShow function="SpellActivationOverlay_OnShow"/>
 				</Scripts>
 			</Frame>
 		</Frames>

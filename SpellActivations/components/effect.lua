@@ -13,13 +13,15 @@ local Module = "effect"
     talent = 49188, -- Talent or rune or nil (for counters that don't rely on other talent)
     counter = false, -- Default is false
     combatOnly = false, -- Default is false
+    optionIndex = nil, -- Default is nil, which means the option index is computed automatically from each hash
     minor = false, -- Default is false; tells the effect is minor, and should not have any option
 
     triggers = { -- Default is false for every trigger; at least one trigger must be set
         aura = true, -- The aura with spell ID 'spellID' is gained or lost by the player
         action = false, -- The action with spell ID 'spellID' is usable or not
         talent = false, -- The player spent at least one point in effect's talent, or spent none
-        holyPower = false, -- Number of charges of Holy Power (Paladin only, Cataclysm+)
+        holyPower = false, -- Number of charges of Holy Power - Paladin only (Cataclysm+) also use for Shadow Priests (MoP+)
+        -- ...and other triggers, one for each variable
     },
 
     overlays = {{
@@ -29,17 +31,24 @@ local Module = "effect"
             action = nil, -- Default is true. true for action usable, false for action not usable
             talent = nil, -- Default is true. true for talent picked (at least one point), false for talent not picked
             holyPower = nil, -- Default is 3
+            -- ...and potentially other conditions defined in variables
         },
+        -- hash = ..., -- Always computed as getHash(condition, triggers).hash
         spellID = nil, -- Default is spellID from effect
         texture = "genericarc_05", -- Mandatory
         position = "Top", -- Mandatory
+        outer = 0, -- Default is 0
         level = 4, -- Default is nil, which eventually defaults to 3 when displayed
         scale = 1, -- Default is 1
-        color = {255, 255, 255}, -- Default is {255, 255, 255}
+        color = {255, 255, 255, 255}, -- Default is {255, 255, 255, 255}, alpha is optional and defaults to 255
+        alpha = 255, -- Default is nil; if set, it overrides the alpha value in 'color'
+        desaturate = false, -- Default is false
         pulse = true, -- Default is true
+        text = true, -- Default is true
+        key = nil, -- Default is nil
         option = { -- Default is true
-            setupHash = 0, -- Default is hash from overlay
-            testHash = 0, -- Default is nil, which defaults to setupHash
+            setupHash = "aura_stacks=any", -- Default is hash from overlay, must be built by Hash:toString()
+            testHash = "aura_stacks=5", -- Default is nil, which defaults to setupHash, must be built by Hash:toString()
             subText = "no stacks", -- Default is nil
             variants = nil, -- Default is nil
         },
@@ -48,6 +57,7 @@ local Module = "effect"
     buttons = {{
         project = SAO.WRATH, -- Default is project from effect
         condition = {}, -- Default is the default value for each trigger. See above comment of 'overlays.condition'
+        -- hash = ..., -- Always computed as getHash(condition, triggers).hash
         spellID = 1111, -- Default is spellID from effect
         useName = true, -- Default is false from Era to Wrath, default is true starting from Cataclysm
         option = { -- Default is true
@@ -99,7 +109,7 @@ local registeredEffectsByName = {}
 local pendingEffects = {}
 
 -- List of spellIDs of 'a.k.a.' spells, i.e. spells that are not the main spellID of an effect, but are related to it
--- Key = spellID, Value = effect name of the first effect that registered this spellID
+-- Key = spellID, Value = { spellID = ..., name = ... } spell ID and name of the first effect that registered this spellID
 local AKAs = {}
 
 -- Flag to know when the player has logged in, detected by PLAYER_LOGIN event
@@ -275,7 +285,13 @@ local function addOneOverlay(overlays, overlayConfig, project, default, triggers
         SAO:Error(Module, "Adding Overlay with invalid option "..tostring(option));
     end
 
-    local color = overlayConfig.color or default.color;
+    local color = overlayConfig.color or default.color or nil;
+    local alpha = overlayConfig.alpha or default.alpha or nil;
+    if color then
+        color = { color[1], color[2], color[3], alpha or color[4] }; -- Explicit 'alpha' has priority over the one in color[4]
+    elseif alpha then
+        color = { 255, 255, 255, alpha };
+    end
 
     local overlay = {
         project = project,
@@ -283,10 +299,14 @@ local function addOneOverlay(overlays, overlayConfig, project, default, triggers
         hash = getHash(condition, triggers).hash,
         texture = texture,
         position = position,
+        outer = overlayConfig.outer or default.outer,
         level = overlayConfig.level or default.level,
         scale = overlayConfig.scale or default.scale,
-        color = color and { color[1], color[2], color[3] } or nil,
+        color = color,
+        desaturate = getValueOrDefault(overlayConfig.desaturate, default.desaturate),
         pulse = getValueOrDefault(overlayConfig.pulse, default.pulse),
+        text = getValueOrDefault(overlayConfig.text, default.text),
+        key = overlayConfig.key or default.key,
         option = mergeOption(default.option, overlayConfig.option),
     }
 
@@ -503,18 +523,18 @@ end
 ]]
 
 -- Add a spell ID to the a.k.a. list, and warn if it conflicts with either an existing bucket or an existing a.k.a.
-local function addAKA(effectName, akaSpellID)
+local function addAKA(effectSpellID, effectName, akaSpellID)
     -- Check if the spellID is already registered in the a.k.a. list
     --[[BEGIN_DEV_ONLY]]
-    local existingEffectName = AKAs[akaSpellID];
-    if existingEffectName then
-        if existingEffectName ~= effectName then
-            SAO:Warn(Module, "Adding a.k.a. spellID "..tostring(akaSpellID).." for effect "..effectName.." which is already registered for effect "..existingEffectName);
+    local existingAKA = AKAs[akaSpellID];
+    if existingAKA then
+        if existingAKA.name ~= effectName then
+            SAO:Warn(Module, "Adding a.k.a. spellID "..tostring(akaSpellID).." for effect "..effectName.." which is already registered for effect "..existingAKA.name);
         end
         return;
     end
     --[[END_DEV_ONLY]]
-    AKAs[akaSpellID] = effectName;
+    AKAs[akaSpellID] = { spellID = effectSpellID, name = effectName };
 
     --[[BEGIN_DEV_ONLY]]
     -- Check if the spellID is valid
@@ -583,9 +603,9 @@ local function checkNativeEffect(effect)
             SAO:Warn(Module, "Effect "..effect.name.." has a.k.a. spellID "..tostring(akaSpellID).." which is the same as its main spellID");
         end
     end
-    local existingEffectNameOfAka = AKAs[effect.spellID];
-    if existingEffectNameOfAka and existingEffectNameOfAka ~= effect.name then
-        SAO:Warn(Module, "Effect "..effect.name.." with spellID "..tostring(effect.spellID).." conflicts with a.k.a. spellID already registered for effect "..existingEffectNameOfAka);
+    local existingAka = AKAs[effect.spellID];
+    if existingAka and existingAka.name ~= effect.name then
+        SAO:Warn(Module, "Effect "..effect.name.." with spellID "..tostring(effect.spellID).." conflicts with a.k.a. spellID already registered for effect "..tostring(existingAka.name));
     end
 
     -- Check Triggers
@@ -662,8 +682,16 @@ local function checkNativeEffect(effect)
             SAO:Error(Module, "Registering effect "..effect.name.." for overlay "..i.." with invalid scale factor "..tostring(overlay.scale));
             return false;
         end
-        if overlay.color and (type(overlay.color) ~= 'table' or type(overlay.color[1]) ~= 'number' or type(overlay.color[2]) ~= 'number' or type(overlay.color[3]) ~= 'number') then
+        if overlay.color and (type(overlay.color) ~= 'table' or type(overlay.color[1]) ~= 'number' or type(overlay.color[2]) ~= 'number' or type(overlay.color[3]) ~= 'number' or (type(overlay.color[4]) ~= 'number' and overlay.color[4] ~= nil)) then
             SAO:Error(Module, "Registering effect "..effect.name.." for overlay "..i.." with invalid color");
+            return false;
+        end
+        if overlay.color and type(overlay.color[4]) == 'number' and (overlay.color[4] < 2 or overlay.color[4] > 255) then
+            SAO:Error(Module, "Registering effect "..effect.name.." for overlay "..i.." with invalid alpha "..tostring(overlay.color[4]).." (must be in the [2, 255] range)");
+            return false;
+        end
+        if overlay.desaturate ~= nil and type(overlay.desaturate) ~= 'boolean' then
+            SAO:Error(Module, "Registering effect "..effect.name.." for overlay "..i.." with invalid desaturate "..tostring(overlay.desaturate));
             return false;
         end
     end
@@ -696,7 +724,7 @@ end
 --[[END_DEV_ONLY]]
 
 local function RegisterNativeEffectNow(self, effect)
-    local bucket, created = self.BucketManager:getOrCreateBucket(effect.name, effect.spellID);
+    local bucket, created = self.BucketManager:getOrCreateBucket(effect.name, effect.spellID, effect.optionIndex);
     if not created then
         self:Warn(Module, "Overwriting bucket "..bucket.description);
     end
@@ -708,33 +736,48 @@ local function RegisterNativeEffectNow(self, effect)
     end
     bucket:reset(); -- Force reset after triggers are set, because resetting is optimized, based on trigger flags
 
+    for _, var in pairs(SAO.Variables) do
+        local triggerName = var.trigger.name;
+        local dependencyName = var.import.dependency and var.import.dependency.name;
+        if effect[dependencyName] and effect.triggers[triggerName] then
+            var.import.dependency.prepareBucket(bucket, effect[dependencyName]);
+        end
+    end
+
     for _, overlay in ipairs(effect.overlays or {}) do
         if not overlay.project or self.IsProject(overlay.project) then
             local spellID = overlay.spellID or effect.spellID;
             local texture = overlay.texture;
             local position = overlay.position;
+            local outer = overlay.outer or 0;
             local level = overlay.level;
             local scale = overlay.scale or 1;
-            local color = overlay.color and { overlay.color[1], overlay.color[2], overlay.color[3] } or { 255, 255, 255 };
+            local color = overlay.color and { overlay.color[1], overlay.color[2], overlay.color[3], overlay.color[4] } or { 255, 255, 255, 255 };
+            local desaturate = overlay.desaturate == true;
             local autoPulse = type(overlay.pulse) == 'function' and overlay.pulse or overlay.pulse ~= false;
+            local text = overlay.text ~= false;
             local combatOnly = overlay.combatOnly == true or effect.combatOnly == true;
-            local requiresAura = effect.triggers.aura;
+            local hash = overlay.hash;
+            local key = overlay.key;
 
             local overlayPod = {
                 stacks = nil, -- Not set, to use hash instead
                 spellID = spellID,
                 texture = type(texture) == 'string' and SAO.TexName[texture] or texture, -- Map from TexName, unless texture is a function, in which case it is used as-is
                 position = position,
+                outer = outer,
                 level = level,
                 scale = scale,
                 color = color,
+                desaturate = desaturate,
                 autoPulse = autoPulse,
                 combatOnly = combatOnly,
-                requiresAura = requiresAura,
+                text = text,
+                hash = hash,
+                key = key,
             }
 
-            local hash = self.Hash:new(overlay.hash);
-            self.BucketManager:addEffectOverlay(bucket, hash, overlayPod);
+            self.BucketManager:addEffectOverlay(bucket, overlayPod);
         end
     end
 
@@ -759,14 +802,6 @@ local function RegisterNativeEffectNow(self, effect)
 
             local hash = self.Hash:new(button.hash);
             self.BucketManager:addEffectButton(bucket, hash, spellToAdd, combatOnly);
-        end
-    end
-
-    for _, var in pairs(SAO.Variables) do
-        local triggerName = var.trigger.name;
-        local dependencyName = var.import.dependency and var.import.dependency.name;
-        if effect[dependencyName] and effect.triggers[triggerName] then
-            var.import.dependency.prepareBucket(bucket, effect[dependencyName]);
         end
     end
 
@@ -832,6 +867,9 @@ local function RegisterNativeEffectNow(self, effect)
         end
     end
 
+    -- Now that the bucket is fully initialized, check its options
+    bucket:checkOption();
+
     table.insert(registeredEffects, effect);
     if registeredEffectsByName[effect.name] then
         self:Warn(Module, "Registering multiple effects with same name "..tostring(effect.name));
@@ -845,7 +883,7 @@ function SAO:RegisterNativeEffect(effect)
     end --[[END_DEV_ONLY]]
 
     for _, akaSpellID in ipairs(effect.aka or {}) do
-        addAKA(effect.name, akaSpellID);
+        addAKA(effect.spellID, effect.name, akaSpellID);
     end
 
     if not self.IsProject(effect.project) then
@@ -887,23 +925,21 @@ function SAO:AddEffectOptions()
 
         for _, overlay in ipairs((not skipOptions) and effect.overlays or {}) do
             if overlay.option ~= false and (not overlay.project or self.IsProject(overlay.project)) then
+                assertsafe(type(overlay.option) == 'table' or overlay.option == true or overlay.option == nil, "invalid overlay.option for spell "..tostring(overlay.spellID));
                 local buff = overlay.spellID or effect.spellID;
-                if type(overlay.option) == 'table' then
-                    local setupHash = type(overlay.option.setupHash) == 'string' and overlay.option.setupHash or self:HashNameFromHashNumber(overlay.hash);
-                    local testHash = type(overlay.option.testHash) == 'string' and overlay.option.testHash or setupHash;
-                    local subText = overlay.option.subText;
-                    local variants = overlay.option.variants;
-                    if type(subText) == 'function' then
-                        subText = subText();
-                    end
-                    if type(variants) == 'function' then
-                        variants = variants();
-                    end
-                    self:AddOverlayOption(talent, buff, setupHash, subText, variants, testHash);
-                else
-                    local setupHash = self:HashNameFromHashNumber(overlay.hash);
-                    self:AddOverlayOption(talent, buff, setupHash);
+                local option = type(overlay.option) == 'table' and overlay.option or {};
+                local setupHash = type(option.setupHash) == 'string' and option.setupHash or self:HashNameFromHashNumber(overlay.hash);
+                local testHash = (type(option.testHash) == 'string' or type(option.testHash) == 'table') and option.testHash or setupHash;
+                local subText = option.subText;
+                local variants = option.variants;
+                if subText == nil and type(effect.auraProps) == 'table' and effect.auraProps.debuff then
+                    subText = SAO:translateDebuff();
+                    -- @todo if auraProps.mineOnly, we might want to adjust the subText accordingly e.g. "My Debuff"
                 end
+                if type(variants) == 'function' then
+                    variants = variants();
+                end
+                self:AddOverlayOption(talent, buff, setupHash, subText, variants, testHash);
             end
         end
 
@@ -1054,6 +1090,7 @@ function SAO:CreateEffect(name, project, spellID, class, props, register)
         project = project,
         spellID = spellID,
         aka = aka,
+        optionIndex = type(props) == 'table' and props.optionIndex,
         combatOnly = type(props) == 'table' and props.combatOnly,
         minor = type(props) == 'table' and props.minor,
         triggers = {},
@@ -1154,4 +1191,24 @@ end
 
 function SAO:IsAka(spellID)
     return AKAs[spellID] ~= nil;
+end
+
+function SAO:GetAkaEffectName(spellID)
+    local aka = AKAs[spellID];
+    return aka and aka.name or nil;
+end
+
+function SAO:GetAkaBucket(spellID)
+    local aka = AKAs[spellID];
+    return aka and aka.name and SAO:GetBucketByName(aka.name) or nil;
+end
+
+function SAO:GetAkaSpellIDsByEffectSpellID(effectSpellID)
+    local spellIDs = {};
+    for akaSpellID, aka in pairs(AKAs) do
+        if aka.spellID == effectSpellID then
+            table.insert(spellIDs, akaSpellID);
+        end
+    end
+    return #spellIDs > 0 and spellIDs or nil;
 end

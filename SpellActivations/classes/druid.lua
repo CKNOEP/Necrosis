@@ -5,6 +5,16 @@ local CombatLogGetCurrentEventInfo = CombatLogGetCurrentEventInfo
 local GetShapeshiftForm = GetShapeshiftForm
 local UnitGUID = UnitGUID
 
+local DRUID_STANCE_BEAR = 5487; -- Bear Form (stance)
+local DRUID_STANCE_CAT = 768; -- Cat Form (stance)
+local DRUID_STANCE_CAT_FOREVER = 499; -- Cat Form (stance) on Forever, uses a different spell ID
+local DRUID_STANCE_DIRE_BEAR = SAO.IsRetail() and DRUID_STANCE_BEAR or 9634; -- Dire Bear Form (stance)
+local DRUID_STANCE_MOONKIN = 24858; -- Moonkin Form (stance)
+local DRUID_STANCE_TRAVEL = 783; -- Travel Form (stance)
+local DRUID_STANCE_AQUATIC = 1066; -- Aquatic Form (stance)
+local DRUID_STANCE_FLIGHT = 33943; -- Flight Form (stance)
+local DRUID_STANCE_SWIFTFLIGHT = 40120; -- Swift Flight Form (stance)
+
 local canHaveEclipse = SAO.IsProject(SAO.SOD + SAO.WRATH_AND_ONWARD - SAO.RETAIL);
 
 local omenSpellID = 16870;
@@ -91,6 +101,31 @@ local function useEclipse()
             button = { spellID = wrath, option = { isNative = true } }, -- Button already glowing natively
         }
     );
+
+    SAO:CreateEffect(
+        "eclipse_forever",
+        SAO.FOREVER,
+        408255, -- Eclipse (Forever) @todo Check spell ID
+        "aura",
+        {
+            aka = 441260, -- Fallback in case the main spell ID is not the one we want
+
+            overlays = {
+                -- In Forever/Retail, 'stacks' determines is the minimum number of stacks, not the exact number
+                default = { texture = "eclipse_moon", pulse = false, option = false },
+                { stacks = 1, position = "Left",            scale = 0.8, outer = -0.16, level = 4, alpha = 192, text = true },
+                { stacks = 2, position = "Left",            scale = 1.1, outer = -0.16, level = 4, alpha = 255, text = false },
+                { stacks = 3, position = "Right (Flipped)", scale = 0.8, outer = -0.16, level = 2, alpha = 192, text = true },
+                { stacks = 4, position = "Right (Flipped)", scale = 1.1, outer = -0.16, level = 2, alpha = 255, text = false, option = {
+                    setupHash = SAO:HashNameFromStacks(0),
+                    testHash = { SAO:HashNameFromStacks(1), SAO:HashNameFromStacks(2), SAO:HashNameFromStacks(3), SAO:HashNameFromStacks(4) },
+                    subText = SAO:RecentlyUpdated(), -- Updated 21-oct-2026
+                } },
+            },
+
+            -- button = starfire,
+        }
+    );
 end
 
 local function useElunesWrathOfElune(name, spellID)
@@ -128,12 +163,32 @@ local function useOmenOfClarity()
     -- Forever and Retail
     SAO:CreateEffect(
         "omen_of_clarity",
-        SAO.FOREVER + SAO.RETAIL,
+        SAO.FOREVER + SAO.TBC + SAO.RETAIL,
         omenSpellID,
         "aura",
         {
             talent = omenOfClarityTalent,
-            overlay = { texture = "natures_grace", position = "Left + Right (Flipped)" },
+
+            useStance = true,
+            stances = {
+                DRUID_STANCE_BEAR,
+                DRUID_STANCE_DIRE_BEAR,
+                DRUID_STANCE_CAT,
+                DRUID_STANCE_CAT_FOREVER, -- Unknown IDs are simply ignored, so keeping both is safe
+            },
+
+            optionIndex = 0, -- Overrides option index so that all overlays point to the same option
+
+            overlays = {
+                { matchStance = true, texture = "feral_omenofclarity", position = "Left + Right (Flipped)", outer = 0.25, option = false },
+                { matchStance = false, texture = "natures_grace", position = "Left + Right (Flipped)", outer = 0.25,
+                    option = {
+                        setupHash = SAO:HashNameFromStacks(0),
+                        testHash = SAO.Hash:new():setAuraStacks(0):setMatchStance(false):toString(),
+                        subText = SAO:RecentlyUpdated(), -- Updated 21-oct-2026
+                    }
+                },
+            },
         }
     );
 end
@@ -311,7 +366,7 @@ local function updateOneSAO(self, position, fakeSpellID, realSpellID, texture, c
         self:DeactivateOverlay(fakeSpellID);
     else
         local endTime = SAO:GetSpellEndTime(realSpellID);
-        self:ActivateOverlay(0, fakeSpellID, self.TexName[texture], position, 1, 255, 255, 255, true, nil, endTime, combatOnly);
+        self:ActivateOverlay(0, fakeSpellID, self.TexName[texture], position, 1, 255, 255, 255, 255, true, nil, endTime, combatOnly);
     end
 end
 
@@ -564,7 +619,7 @@ end
 local function registerClass(self)
     useNaturesGrace();
     useShootingStars();
-    useEclipse(); -- MoP+
+    useEclipse(); -- MoP+ and Forever
     useFuryOfStormrage();
     useToothAndClaw();
     useDreamOfCenarius();
@@ -572,6 +627,9 @@ local function registerClass(self)
     useMangle();
     useOmenOfClarity(); -- MoP+ and Forever
     useSwiftbloom(); -- SoD Scarlet Enclave Resto 2pc
+    SAO:CreateRevelationEffect("revelation_druid", 1323400); -- 1323400 Druid buff
+    SAO:CreateInsightEffect("insight_druid");
+    SAO:CreateCrusaderEffect();
 
     if self.IsProject(SAO.ERA + SAO.TBC + SAO.WRATH + SAO.CATA) then -- Pre-MoP
         -- Track Eclipses with a custom CLEU function, so that eclipses can coexist with Omen of Clarity
@@ -616,7 +674,7 @@ local function registerClass(self)
 end
 
 local function loadOptions(self)
-    if not SAO.IsProject(SAO.MOP_AND_ONWARD) then -- Pre-MoP
+    if SAO.IsProject(SAO.ERA + SAO.TBC + SAO.WRATH + SAO.CATA) then -- Pre-MoP
         -- Cheat with fake talents, to tell explicitly which type of eclipse is involved
         -- Otherwise the player would always see a generic "Eclipse" text
         local lunarEclipseTalent = lunarSpellID; -- Not really a talent
@@ -627,8 +685,6 @@ local function loadOptions(self)
             self:AddOverlayOption(solarEclipseTalent, solarSpellID, 0, nil, nil, nil, solarSpellID+1000000); -- Spell ID not used by ActivateOverlay like typical overlays
             self:AddOverlayOption(omenOfClarityTalent, omenSpellID, 0, nil, nil, nil,  omenSpellID+1000000); -- Spell ID not used by ActivateOverlay like typical overlays
         end
-        self:AddEyeOfGruulOverlayOption(37721); -- 37721 = Druid buff
-        self:AddSoulPreserverOverlayOption(60512); -- 60512 = Druid buff
 
         if canHaveEclipse then
             self:AddGlowingOption(lunarEclipseTalent, starfire, starfire);

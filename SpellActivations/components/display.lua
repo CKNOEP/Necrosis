@@ -10,7 +10,7 @@ local InCombatLockdown = InCombatLockdown
     Has functions to show/hide them
 ]]
 SAO.Display = {
-    new = function(self, parent, hash) -- parent is the bucket attached to the new trigger
+    new = function(self, parent, hash, optionIndex) -- parent is the bucket attached to the new trigger
         local display = {
             parent = parent,
 
@@ -30,23 +30,39 @@ SAO.Display = {
             SAO:Debug(Module, "Creating display with invalid hash == 0 for "..parent.description);
         end
 
-        local tempHash = SAO.Hash:new(hash);
         local hashData = {
-            optionIndex = tempHash:toOptionIndex(),
+            optionIndex = nil,
             optionAnyStacks = nil,
             legacyGlowingOption = true, -- Always allow legacy glowing button options, for now
         }
-        local legacyReady = type(hashData.optionIndex) == 'number';
-        if not legacyReady then
-            SAO:Warn(Module, "Display of "..parent.description.." is based on hash "..hash.." ("..tempHash:toString()..") which requires migrating its option");
-        end
-        if tempHash:hasAuraStacks() then
-            local stacks = tempHash:getAuraStacks();
-            if stacks ~= 0 then
-                tempHash.hash = tempHash:toAnyAuraStacks();
-                hashData.optionAnyStacks = tempHash:toOptionIndex();
+        if optionIndex then
+            -- Override the option index from the caller
+            hashData.optionIndex = optionIndex;
+
+            local legacyReady = type(hashData.optionIndex) == 'number';
+            if not legacyReady then
+                SAO:Warn(Module, "Display of "..parent.description.." is based on option index "..tostring(hashData.optionIndex).." which requires migrating its option");
+            end
+        else
+            -- Compute the option index based on the hash
+            local tempHash = SAO.Hash:new(hash);
+
+            hashData.optionIndex = tempHash:toOptionIndex();
+
+            local legacyReady = type(hashData.optionIndex) == 'number';
+            if not legacyReady then
+                SAO:Warn(Module, "Display of "..parent.description.." is based on hash "..hash.." ("..tempHash:toString()..") which requires migrating its option");
+            end
+
+            if tempHash:hasAuraStacks() then
+                local stacks = tempHash:getAuraStacks();
+                if stacks ~= 0 then
+                    tempHash.hash = tempHash:toAnyAuraStacks();
+                    hashData.optionAnyStacks = tempHash:toOptionIndex();
+                end
             end
         end
+        assertsafe(hashData.optionIndex ~= nil, "hashData.optionIndex must not be nil when creating a new Display for "..tostring(parent and parent.description));
         display.hashData = hashData;
 
         self.__index = nil;
@@ -57,6 +73,7 @@ SAO.Display = {
     end,
 
     addOverlay = function(self, overlay)
+        --[[BEGIN_DEV_ONLY]]
         if not overlay.spellID then
             SAO:Warn(Module, "Missing spellID for overlay");
         end
@@ -66,33 +83,49 @@ SAO.Display = {
         if not overlay.position then
             SAO:Warn(Module, "Missing position for overlay");
         end
+        if overlay.hash ~= self.hash then
+            SAO:Warn(Module, "Inconsistent hash between display and overlay: "..tostring(self.hash).." vs. "..tostring(overlay.hash));
+        end
+        --[[END_DEV_ONLY]]
 
         if type(overlay.texture) == 'string' or type(overlay.texture) == 'number' then
             SAO:MarkTexture(overlay.texture);
         end
 
         local _overlay = {
+            -- Baseline overlay information
             index = overlay.index,
             spellID = overlay.spellID,
             texture = overlay.texture,
             position = overlay.position,
+            outer = overlay.outer,
             level = overlay.level, -- optional
             scale = overlay.scale or 1,
             r = overlay.color and overlay.color[1] or 255,
             g = overlay.color and overlay.color[2] or 255,
             b = overlay.color and overlay.color[3] or 255,
+            a = overlay.color and overlay.color[4] or 255,
+            desaturate = overlay.desaturate,
+            text = overlay.text,
             autoPulse = type(overlay.autoPulse) == 'function' and overlay.autoPulse or overlay.autoPulse ~= false, -- true by default
             combatOnly = overlay.combatOnly == true, -- false by default
+            -- Added for aura containers
+            hash = overlay.hash,
+            key = overlay.key,
+            macroCondition = self.parent:craftMacroCondition(overlay.hash),
             auraContainerItem = nil, -- Possibly set below
         }
 
-        if overlay.requiresAura == true then -- false by default
-            _overlay.auraContainerItem = SAO.AuraContainer:registerOverlay(_overlay, self.hash);
+        if self.parent and self.parent.auraProps and self.parent.auraProps.hasSecretRestrictions then
+            local extra = self:getExtra();
+            _overlay.auraContainerItem = SAO.AuraContainer:registerOverlay(_overlay, extra);
         end
 
+        --[[BEGIN_DEV_ONLY]]
         if _overlay.spellID ~= self.spellID then
             SAO:Warn(Module, "Inconsistent spellID between display and overlay: "..tostring(self.spellID).." vs. "..tostring(_overlay.spellID));
         end
+        --[[END_DEV_ONLY]]
 
         tinsert(self.overlays, _overlay);
     end,
@@ -123,6 +156,52 @@ SAO.Display = {
         end
     end,
 
+    checkOption = function(self)
+        if #self.overlays > 0 then
+            local isDiscarded = SAO:IsOverlayDiscardedByOption(self.spellID, self.hashData.optionIndex, self.hashData.optionAnyStacks);
+            local isEnabled = not isDiscarded;
+            for _, overlay in ipairs(self.overlays) do
+                if overlay.auraContainerItem then
+                    overlay.auraContainerItem:setEnabled(isEnabled);
+                else
+                    -- @TODO maybe set code here to enable/disable the non-aura container items
+                    -- (this is already done somewhere else - the goal would be to move the code here)
+                end
+            end
+        end
+    end,
+
+    getExtra = function(self, overlay)
+        local extra = nil;
+        if overlay and overlay.level then
+            extra = extra or {};
+            extra.level = overlay.level;
+        end
+        assertsafe(overlay == nil or type(overlay.outer) ~= 'nil', "Overlay outer should not be nil at this point");
+        if overlay and type(overlay.outer) ~= 'nil' then
+            extra = extra or {};
+            extra.outer = overlay.outer;
+        end
+        assertsafe(overlay == nil or type(overlay.text) ~= 'nil', "Overlay text should not be nil at this point");
+        if overlay and type(overlay.text) ~= 'nil' then
+            extra = extra or {};
+            extra.text = overlay.text;
+        end
+        if overlay and overlay.desaturate then
+            extra = extra or {};
+            extra.desaturate = true;
+        end
+        if self.parent and self.parent.auraProps and self.parent.auraProps.debuff then
+            extra = extra or {};
+            extra.debuff = true;
+        end
+        if self.parent and self.parent.auraProps and self.parent.auraProps.mineOnly then
+            extra = extra or {};
+            extra.mineOnly = true;
+        end
+        return extra;
+    end,
+
     showOverlays = function(self, options)
         for _, overlay in ipairs(self.overlays) do
             local forcePulsePlay = nil;
@@ -130,16 +209,12 @@ SAO.Display = {
                 forcePulsePlay = overlay.autoPulse;
             end
 
-            local extra = nil;
-            if overlay.level then
-                extra = { level = overlay.level };
-            end
-
             if overlay.auraContainerItem then
-                SpellActivationOverlayFrame_ResetCombatFade(SAO.Frame);
+                SpellActivationOverlayFrame_ResetCombatFade(SAO.Frame); -- Overlays may be invisible due to out-of-combat fade-out; this call ensures the overlay will be seen with or without combat
                 overlay.auraContainerItem:setVisible(true);
             else
-                SAO:ActivateOverlay(self.hashData, overlay.spellID, overlay.texture, overlay.position, overlay.scale, overlay.r, overlay.g, overlay.b, overlay.autoPulse, forcePulsePlay, nil, overlay.combatOnly, extra);
+                local extra = self:getExtra(overlay);
+                SAO:ActivateOverlay(self.hashData, overlay.spellID, overlay.texture, overlay.position, overlay.scale, overlay.r, overlay.g, overlay.b, overlay.a, overlay.autoPulse, forcePulsePlay, nil, overlay.combatOnly, extra);
             end
         end
     end,
@@ -177,7 +252,7 @@ SAO.Display = {
             local hashDescription = string.format("%s (0x%X = %d)", hashCalculator:toString(), self.hash, self.hash);
             SAO:Debug(Module, "Showing hash "..hashDescription.." of "..self.parent.description);
         end
-        self.parent.displayedHash = self.hash;
+        self.parent:setDisplayed(self.hash, true);
         if not self.combatOnly or InCombatLockdown() then
             self:setStatus('hard', options);
         else
@@ -195,13 +270,15 @@ SAO.Display = {
             local hashDescription = string.format("%s (0x%X = %d)", hashCalculator:toString(), self.hash, self.hash);
             SAO:Debug(Module, "Hiding hash "..hashDescription.." of "..self.parent.description);
         end
-        self.parent.displayedHash = nil;
+        self.parent:setDisplayed(self.hash, false);
         self:setStatus('off');
     end,
 
     refresh = function(self)
         SAO:Debug(Module, "Refreshing aura of "..self.spellID.." "..SAO:GetSpellName(self.spellID, ""));
-        SAO:RefreshOverlayTimer(self.spellID);
+
+        local extra = self:getExtra();
+        SAO:RefreshOverlayTimer(self.spellID, nil, extra);
     end,
 
     --[[

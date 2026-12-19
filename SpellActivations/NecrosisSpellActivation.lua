@@ -9,8 +9,24 @@ local sizeScale = 0.8;
 local longSide = 256 * sizeScale;
 local shortSide = 128 * sizeScale;
 local combatOverlayFactor = 2;
-local useTimer = true;
+local useVisualCountdown = true;
+local textCountdownScale = 0;
 local useSound = false;
+
+--[[BEGIN_DEV_ONLY]]
+if SAO.IsForever() then
+	local welcomeBefore = SAO:gradientText(">>>>>>", { { r=0.5, g=0.5, b=1 }, { r=1, g=1, b=1 } });
+	local orange, orangeLight, orangeDark = { r = 1, g = 0.7, b = 0.2 }, { r = 1, g = 0.85, b = 0.55 }, { r = 0.9, g = 0.65, b = 0.15 };
+	local welcomeSAO = SAO:gradientText("Spell Activation Overlay", { orange, orangeLight, orange, orangeDark });
+	local lightBlue, lightBlueLight = { r = 0.7, g = 0.9, b = 1 }, { r = 0.85, g = 0.95, b = 1 };
+	local welcomeForever = SAO:gradientText("World of Warcraft: Forever", { lightBlue, lightBlueLight, lightBlue });
+	local welcomeDiscord = "|cffcdffcdDiscord server|r";
+	local welcomeCurseForge = "|cffcdffcdCurseForge|r";
+	local welcomeText = welcomeBefore .. " Welcome to " .. welcomeSAO .. " for " .. welcomeForever .. ". " ..
+		"Make sure to send feedback over the " .. welcomeDiscord .. " or " .. welcomeCurseForge .. ", ".. "thank you :)";
+	print(welcomeText);
+end
+--[[END_DEV_ONLY]]
 
 function SpellActivationOverlay_OnLoad(self)
 	SAO.Frame = self;
@@ -25,18 +41,24 @@ function SpellActivationOverlay_OnLoad(self)
 
 	self.offset = 0;
 	self.scale = 1;
+	self.center = { x = 0, y = 0 };
 	SpellActivationOverlay_OnChangeGeometry(self);
 
-	self.useTimer = true;
+	self.useTimer = true; -- Should be true if either useVisualCountdown is true or textCountdownScale is greater than 0
+	self.useVisualCountdown = true;
+	self.textCountdownScale = 0;
 	SpellActivationOverlay_OnChangeTimerVisibility(self);
 
 	self.useSound = false;
 	SpellActivationOverlay_OnChangeSoundToggle(self);
 
 	SAO.AuraContainer:initialize(SpellActivationOverlayAddonFrame, {
-		containerSize = 256 * sizeScale + self.offset,
 		longSide = 256 * sizeScale * self.scale,
 		shortSide = 128 * sizeScale * self.scale,
+		scale = sizeScale * self.scale,
+	}, {
+		visualEnabled = self.useVisualCountdown,
+		textScale = self.textCountdownScale,
 	});
 
 	local className, classFile, classId = UnitClass("player");
@@ -85,8 +107,17 @@ function SpellActivationOverlay_OnLoad(self)
 	for _, var in pairs(SAO.Variables) do
 		if type(var.event.isRequired) == 'function' and var.event.isRequired()
 		or type(var.event.isRequired) == 'boolean' and var.event.isRequired then
-			for _, eventName in ipairs(var.event.names) do
+			for _, eventName in ipairs(var.event.names or {}) do
 				SAO:RegisterEventHandler(self, eventName, "Main init: Variable "..var.core);
+			end
+			for unitName, eventName in pairs(var.event.unitNames or {}) do
+				if type(eventName) == 'string' then
+					SAO:RegisterEventHandler(self, eventName, "Main init: Variable "..var.core, unitName);
+				elseif type(eventName) == 'table' then
+					for _, subEventName in ipairs(eventName) do
+						SAO:RegisterEventHandler(self, subEventName, "Main init: Variable "..var.core, unitName);
+					end
+				end
 			end
 		end
 	end
@@ -101,14 +132,15 @@ function SpellActivationOverlay_OnChangeGeometry(self)
 	local newSize = 256 * sizeScale + self.offset;
 	-- Resize the parent instead of self because the parent is the one bearing the Size element
 	self:GetParent():SetSize(newSize, newSize);
+	self:GetParent():SetPoint("CENTER", self:GetParent():GetParent(), "CENTER", self.center.x, self.center.y);
 
 	-- Resize existing overlays and prepare variables for future overlays
 	longSide = 256 * sizeScale * self.scale;
 	shortSide = 128 * sizeScale * self.scale;
 	SAO.AuraContainer:updateGeometry({
-		containerSize = newSize,
 		longSide = longSide,
 		shortSide = shortSide,
+		scale = sizeScale * self.scale,
 	});
 	for _, overlayList in pairs(self.overlaysInUse) do
 		for i=1, #overlayList do
@@ -136,16 +168,17 @@ end
 function SpellActivationOverlay_OnChangeTimerVisibility(self)
 	SAO:Trace(Module, "SpellActivationOverlay_OnChangeTimerVisibility");
 
-	if useTimer == self.useTimer then
-		return;
-	end
-
-	useTimer = self.useTimer;
+	useVisualCountdown = self.useVisualCountdown;
+	textCountdownScale = self.textCountdownScale;
 
 	for _, overlayList in pairs(self.overlaysInUse) do
 		for i=1, #overlayList do
 			local overlay = overlayList[i];
-			overlay.mask:SetShown(useTimer);
+			overlay.mask:SetShown(useVisualCountdown);
+			if overlay.hasText and textCountdownScale > 0 then
+				overlay.durationText.text:SetScale(textCountdownScale * sizeScale * self.scale);
+			end
+			SpellActivationOverlay_UpdateDurationText(overlay);
 		end
 	end
 end
@@ -257,7 +290,7 @@ local complexLocationTable = {
 	},
 }
 
-function SpellActivationOverlay_ShowAllOverlays(self, spellID, texturePath, positions, scale, r, g, b, autoPulse, forcePulsePlay, endTime, combatOnly, extra)
+function SpellActivationOverlay_ShowAllOverlays(self, spellID, texturePath, positions, scale, r, g, b, a, autoPulse, forcePulsePlay, endTime, combatOnly, extra)
 	if SAO.Shutdown:IsAddonDisabled() then
 		return;
 	end
@@ -265,16 +298,19 @@ function SpellActivationOverlay_ShowAllOverlays(self, spellID, texturePath, posi
 	positions = strupper(positions);
 	if ( complexLocationTable[positions] ) then
 		for location, info in pairs(complexLocationTable[positions]) do
-			SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, location, scale, r, g, b, info.vFlip, info.hFlip, info.cw, autoPulse, forcePulsePlay, endTime, combatOnly, extra);
+			SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, location, scale, { r, g, b, a }, info, autoPulse, forcePulsePlay, endTime, combatOnly, extra);
 		end
 	else
-		SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, positions, scale, r, g, b, false, false, 0, autoPulse, forcePulsePlay, endTime, combatOnly, extra);
+		local posInfo = {};
+		SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, positions, scale, { r, g, b, a }, posInfo, autoPulse, forcePulsePlay, endTime, combatOnly, extra);
 	end
 end
 
-function SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, position, scale, r, g, b, vFlip, hFlip, cw, autoPulse, forcePulsePlay, endTime, combatOnly, extra)
+function SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, position, scale, color, posInfo, autoPulse, forcePulsePlay, endTime, combatOnly, extra)
 	SAO:Trace(Module, "SpellActivationOverlay_ShowOverlay "..tostring(spellID).." "..position);
 	SAO:Debug(Module, "Starting Overlay at location "..position.." for spell ID "..spellID.." "..SAO:GetSpellName(spellID, "")..(endTime and (" for "..math.floor((type(endTime) == 'number' and endTime or endTime.endTime)-GetTime()+0.5).." secs") or ""));
+	local r, g, b, a = unpack(color);
+	local vFlip, hFlip, cw = posInfo.vFlip, posInfo.hFlip, posInfo.cw;
 
 	if (SpellActivationOverlayDB and SpellActivationOverlayDB.alert and not SpellActivationOverlayDB.alert.enabled) then
 		-- Last chance to quit displaying the overlay, if the main overlay flag is disabled
@@ -285,6 +321,11 @@ function SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, position
 	SAO_LastShownOverlay = overlay; -- Global variable for debugging purposes
 	overlay.spellID = spellID;
 	overlay.position = position;
+	overlay.scale = scale;
+	overlay.hasText = true;
+	if type(extra) == 'table' and type(extra.text) ~= 'nil' then
+		overlay.hasText = extra.text;
+	end
 	
 	local texLeft, texRight, texTop, texBottom = 0, 1, 0, 1;
 	if ( vFlip ) then
@@ -302,10 +343,14 @@ function SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, position
 		overlay.texture:SetTexCoord(texRight,texTop, texLeft,texTop, texRight,texBottom, texLeft,texBottom);
 	end
 
+	local outerFactor = type(extra) == 'table' and extra.outer or 0;
+
 	overlay.SetGeometry = function(self, longSide, shortSide)
 		local parent = self:GetParent();
 
 		self:ClearAllPoints();
+
+		local outerSide = outerFactor * shortSide * scale;
 
 		local width, height;
 		if ( position == "CENTER" ) then
@@ -313,28 +358,28 @@ function SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, position
 			self:SetPoint("CENTER", parent, "CENTER", 0, 0);
 		elseif ( position == "LEFT" ) then
 			width, height = shortSide, longSide;
-			self:SetPoint("RIGHT", parent, "LEFT", 0, 0);
+			self:SetPoint("RIGHT", parent, "LEFT", -outerSide, 0);
 		elseif ( position == "RIGHT" ) then
 			width, height = shortSide, longSide;
-			self:SetPoint("LEFT", parent, "RIGHT", 0, 0);
+			self:SetPoint("LEFT", parent, "RIGHT", outerSide, 0);
 		elseif ( position == "TOP" ) then
 			width, height = longSide, shortSide;
-			self:SetPoint("BOTTOM", parent, "TOP");
+			self:SetPoint("BOTTOM", parent, "TOP", 0, outerSide);
 		elseif ( position == "BOTTOM" ) then
 			width, height = longSide, shortSide;
-			self:SetPoint("TOP", parent, "BOTTOM");
+			self:SetPoint("TOP", parent, "BOTTOM", 0, -outerSide);
 		elseif ( position == "TOPRIGHT" ) then
 			width, height = shortSide, shortSide;
-			self:SetPoint("BOTTOMLEFT", parent, "TOPRIGHT", 0, 0);
+			self:SetPoint("BOTTOMLEFT", parent, "TOPRIGHT", outerSide, outerSide);
 		elseif ( position == "TOPLEFT" ) then
 			width, height = shortSide, shortSide;
-			self:SetPoint("BOTTOMRIGHT", parent, "TOPLEFT", 0, 0);
+			self:SetPoint("BOTTOMRIGHT", parent, "TOPLEFT", -outerSide, outerSide);
 		elseif ( position == "BOTTOMRIGHT" ) then
 			width, height = shortSide, shortSide;
-			self:SetPoint("TOPLEFT", parent, "BOTTOMRIGHT", 0, 0);
+			self:SetPoint("TOPLEFT", parent, "BOTTOMRIGHT", outerSide, -outerSide);
 		elseif ( position == "BOTTOMLEFT" ) then
 			width, height = shortSide, shortSide;
-			self:SetPoint("TOPRIGHT", parent, "BOTTOMLEFT", 0, 0);
+			self:SetPoint("TOPRIGHT", parent, "BOTTOMLEFT", -outerSide, -outerSide);
 		else
 			--GMError("Unknown SpellActivationOverlay position: "..tostring(position));
 			return;
@@ -343,12 +388,18 @@ function SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, position
 		self:SetSize(width * scale, height * scale);
 		self.mask:SetSize(longSide * scale, longSide * scale);
 		self.combat:SetSize(longSide * scale * combatOverlayFactor, longSide * scale * combatOverlayFactor);
+		if overlay.hasText and textCountdownScale > 0 then
+			self.durationText.text:SetScale(textCountdownScale * sizeScale * parent.scale);
+		end
 		-- Combat mask texture is bigger, to get an 'eye of the storm' effect at start
 	end
 	overlay:SetGeometry(longSide, shortSide);
 	
 	overlay.texture:SetTexture(texturePath);
 	overlay.texture:SetVertexColor(r / 255, g / 255, b / 255);
+	overlay.texture:SetDesaturation(type(extra) == 'table' and extra.desaturate == true and 1 or 0);
+	overlay.alpha = a / 255; -- Don't bother setting the vertex color alpha, it will be overwritten by animations
+	overlay.durationText:SetAlpha(overlay.alpha);
 	
 	overlay.animOut:Stop();	--In case we're in the process of animating this out.
 	if useSound and (autoPulse or forcePulsePlay) then
@@ -362,18 +413,21 @@ function SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, position
 		overlay.animIn.alpha1:SetToAlpha(0.01);
 		overlay.animIn.alpha2:SetFromAlpha(0.01);
 	else
-		overlay.animIn.alpha1:SetToAlpha(0.5);
-		overlay.animIn.alpha2:SetFromAlpha(0.5);
+		overlay.animIn.alpha1:SetToAlpha(0.5 * overlay.alpha);
+		overlay.animIn.alpha2:SetFromAlpha(0.5 * overlay.alpha);
 	end
+	overlay.animIn.alpha2:SetToAlpha(overlay.alpha);
+	overlay.animOut.alpha1:SetFromAlpha(overlay.alpha);
 	overlay:Show();
 	if ( forcePulsePlay and not overlay.pulse:IsPlaying() ) then
 		overlay.pulse:Play();
 	end
 	overlay.pulse.autoPlay = autoPulse;
 
-	overlay.mask:SetShown(useTimer);
+	overlay.mask:SetShown(useVisualCountdown);
 
 	SpellActivationOverlay_SetOverlayTimer(self, overlay, endTime);
+	SpellActivationOverlay_UpdateDurationText(overlay);
 
 	overlay.combatOnly = combatOnly;
 	if ( combatOnly ) then
@@ -403,9 +457,11 @@ function SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, position
 
 	local frameStrata = type(extra) == 'table' and extra.strata or "MEDIUM";
 	overlay:SetFrameStrata(frameStrata);
+	overlay.durationText:SetFrameStrata(frameStrata);
 
-	local frameLevel = type(extra) == 'table' and extra.level or 3;
+	local frameLevel = type(extra) == 'table' and extra.level or SAO.Constants.DefaultLevel;
 	overlay:SetFrameLevel(frameLevel);
+	overlay.durationText:SetFrameLevel(frameLevel + 1);
 end
 
 function SpellActivationOverlay_DumpCombatOnlyOverlays()
@@ -488,6 +544,7 @@ function SpellActivationOverlay_SetOverlayTimer(self, overlay, endTime)
 		return; -- Overlay already has similar endTime: assume this is the same timer
 	end
 	overlay.endTime = endTime;
+	SpellActivationOverlay_UpdateDurationText(overlay);
 
 	SAO:Debug(Module, "Setting Overlay Timer at location "..overlay.position.." for spell ID "..overlay.spellID.." "..SAO:GetSpellName(overlay.spellID, "")..(endTime and (" for "..math.floor(endTime-GetTime()+0.5).." secs") or " without time"));
 
@@ -524,7 +581,31 @@ end
 
 function SpellActivationOverlay_CreateOverlay(self)
 	SAO:Trace(Module, "SpellActivationOverlay_CreateOverlay");
-	return CreateFrame("Frame", nil, self, "SpellActivationOverlayAddonTemplate");
+	local overlay = CreateFrame("Frame", nil, self, "SpellActivationOverlayAddonTemplate");
+	overlay.durationText = CreateFrame("Frame", nil, self, "SpellActivationOverlayDurationTextTemplate");
+	overlay.durationText.overlay = overlay;
+	overlay.durationText:SetAllPoints(overlay);
+	return overlay;
+end
+
+function SpellActivationOverlay_UpdateDurationText(overlay)
+	local durationText = overlay.durationText;
+	local remaining = overlay.endTime and overlay.endTime - GetTime();
+	if not overlay.hasText or textCountdownScale <= 0 or not overlay:IsShown() or not remaining or remaining <= 0 then
+		durationText:Hide();
+		return;
+	end
+
+	local seconds = math.ceil(remaining);
+	if durationText.seconds ~= seconds then
+		durationText.text:SetText(seconds);
+		durationText.seconds = seconds;
+	end
+	durationText:Show();
+end
+
+function SpellActivationOverlayDuration_OnUpdate(self)
+	SpellActivationOverlay_UpdateDurationText(self.overlay);
 end
 
 function SpellActivationOverlayTexture_OnShow(self)
@@ -557,6 +638,8 @@ function SpellActivationOverlayTexture_TerminateOverlay(overlay)
 	overlay.mask:SetAlpha(0); -- Set alpha to zero, because next time we want to start unnoticed
 	overlay.mask:SetScale(1); -- Reset scale, in case a previous animation shrank it to 0.01
 	overlay.endTime = nil; -- Reset endTime, to avoid excessive optimizations when re-using this overlay
+	overlay.durationText:Hide();
+	overlay.durationText.seconds = nil;
 	overlay:Hide();
 	tDeleteItem(overlayParent.overlaysInUse[overlay.spellID], overlay);
 	tinsert(overlayParent.unusedOverlays, overlay);
@@ -580,7 +663,7 @@ function SpellActivationOverlayFrame_GetCombatAnimOffsetFarAway(anim)
 
 	local baseLongSide = 256;
 	local baseShortSide = 128;
-	local farAway = ((baseLongSide-baseShortSide) / 2 + baseShortSide) * sizeScale * frame.scale * combatOverlayFactor;
+	local farAway = ((baseLongSide-baseShortSide) / 2 + baseShortSide) * sizeScale * frame.scale * overlay.scale * combatOverlayFactor;
 
 	if ( position == "CENTER" ) then
 		return 0, 0;
@@ -630,7 +713,7 @@ function SpellActivationOverlayTexture_ShowCombatMask(anim)
 	SAO:Trace(Module, "SpellActivationOverlayTexture_ShowCombatMask "..tostring(anim));
 
 	local combat = anim:GetParent():GetParent();
-	combat:SetTexture("Interface/AddOns/SpellActivationOverlay/textures/maskzero");
+	combat:SetTexture("Interface/AddOns/"..AddonName.."/SpellActivations/textures/maskzero");
 
 	local overlay = combat:GetParent();
 	SAO:Debug(Module, "Showing combat mask for Overlay at location "..overlay.position.." for spell ID "..overlay.spellID.." "..SAO:GetSpellName(overlay.spellID, ""));
@@ -675,7 +758,7 @@ end
 function SpellActivationOverlayTexture_OnFadeInFinished(animGroup)
 	SAO:Trace(Module, "SpellActivationOverlayTexture_OnFadeInFinished "..tostring(animGroup));
 	local overlay = animGroup:GetParent();
-	overlay:SetAlpha(1);
+	overlay:SetAlpha(overlay.alpha);
 	if ( overlay.pulse.autoPlay and not overlay.pulse:IsPlaying() ) then
 		overlay.pulse:Play();
 	end
@@ -795,16 +878,5 @@ function SpellActivationOverlayFrame_SetForceAlpha2(enabled)
 				end
 			end
 		end
-	end
-end
-
-function SpellActivationOverlay_OnShow(self)
-	if SpellActivationOverlayDB and SpellActivationOverlayDB.alert and SpellActivationOverlayDB.alert.enabled
-	and SAO.AuraContainer and SAO.AuraContainer.initialized then
-		-- Must refresh the geometry of the aura container, because it was reset when its parent frame was hidden
-		-- But cannot refresh it immediately, because of the frame being in the process of showing
-		C_Timer.After(0, function()
-			SAO.AuraContainer:updateGeometry(SAO.AuraContainer.globalGeometry.geometry);
-		end);
 	end
 end

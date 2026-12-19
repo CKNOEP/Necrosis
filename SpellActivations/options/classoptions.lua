@@ -1,5 +1,7 @@
 local AddonName, SAO = ...
 
+local OptionLinks = {};
+
 local function createOptionFor(classFile, optionType, auraID, id)
     local default = true;
     if (SAO.defaults.classes[classFile] and SAO.defaults.classes[classFile][optionType] and SAO.defaults.classes[classFile][optionType][auraID]) then
@@ -56,7 +58,16 @@ local function setSelectBoxValue(sb, subValues, value)
     end
 end
 
-local function createSelectBox(self, cb, classFile, optionType, auraID, id, subValues)
+local function refreshOption(classFile, optionType, auraID, id)
+    local bucket = SAO:GetBucketBySpellID(auraID);
+    if bucket then -- Bucket may not exist with this auraID, especially for fake spell IDs
+        bucket:reset(); -- Reset hash to force re-display if needed
+        bucket.trigger:manualCheckAll();
+        bucket:checkOption();
+    end
+end
+
+local function createSelectBox(self, cb, classFile, optionType, auraID, id, subValues, onChange)
     local sb = CreateFrame("Frame", "OptionSubValues_"..optionType.."_"..auraID.."_"..id, SpellActivationOverlayOptionsPanel, "UIDropDownMenuTemplate");
 
     UIDropDownMenu_Initialize(sb, function()
@@ -64,6 +75,9 @@ local function createSelectBox(self, cb, classFile, optionType, auraID, id, subV
         info.func = function(self, arg1)
             setSelectBoxValue(sb, subValues, arg1);
             SpellActivationOverlayDB.classes[classFile][optionType][auraID][id] = arg1;
+            if onChange and onChange(arg1) then
+                refreshOption(classFile, optionType, auraID, id);
+            end
             CloseDropDownMenus();
         end
         for _, obj in ipairs(subValues) do
@@ -92,13 +106,13 @@ local function createSelectBox(self, cb, classFile, optionType, auraID, id, subV
     return sb;
 end
 
-function SAO.AddOption(self, optionType, auraID, id, subValues, applyTextFunc, testFunc, firstAnchor, infoTooltip)
+function SAO.AddOption(self, optionType, auraID, id, subValues, applyTextFunc, testFunc, firstAnchor, infoTooltip, onChange)
     local classFile = self.CurrentClass.Intrinsics[2];
     local cb = CreateFrame("CheckButton", nil, SpellActivationOverlayOptionsPanel, "InterfaceOptionsCheckButtonTemplate");
 
     local sb = nil;
     if (type(subValues) == 'table') then
-        sb = createSelectBox(self, cb, classFile, optionType, auraID, id, subValues);
+        sb = createSelectBox(self, cb, classFile, optionType, auraID, id, subValues, onChange);
     end
 
     cb.ApplyText = applyTextFunc;
@@ -109,7 +123,7 @@ function SAO.AddOption(self, optionType, auraID, id, subValues, applyTextFunc, t
         if (SpellActivationOverlayDB[optionType].enabled) then
             cb:SetEnabled(true);
             retryApplyText = cb:ApplyText();
-            setSelectBoxEnabled(sb, true);
+            setSelectBoxEnabled(sb, cb:GetChecked());
         else
             cb:SetEnabled(false);
             retryApplyText = cb:ApplyText();
@@ -126,8 +140,11 @@ function SAO.AddOption(self, optionType, auraID, id, subValues, applyTextFunc, t
         createOptionFor(classFile, optionType, auraID, id); -- Safety call, in case the value is not defined in defaults
         local value = SpellActivationOverlayDB.classes[classFile][optionType][auraID][id];
         cb:SetChecked(not not value);
-        setSelectBoxEnabled(sb, not not value);
+        setSelectBoxEnabled(sb, not not value and SpellActivationOverlayDB[optionType].enabled);
         setSelectBoxValue(sb, subValues, value);
+        if onChange and onChange(value) then
+            refreshOption(classFile, optionType, auraID, id);
+        end
     end
 
     -- Init
@@ -143,13 +160,11 @@ function SAO.AddOption(self, optionType, auraID, id, subValues, applyTextFunc, t
             SpellActivationOverlayDB.classes[classFile][optionType][auraID][id] = checked;
         end
 
-        -- Re-evaluate effect triggers to refresh its visual state
-        -- @todo Find a way to only refresh spell alert when checking spell alert, or glowing button when clicking glowing button
-        local bucket = SAO:GetBucketBySpellID(auraID);
-        if bucket then -- Bucket may not exist with this auraID, especially for fake spell IDs
-            bucket:reset(); -- Reset hash to force re-display if needed
-            bucket.trigger:manualCheckAll();
+        if onChange then
+            onChange(SpellActivationOverlayDB.classes[classFile][optionType][auraID][id]);
         end
+
+        refreshOption(classFile, optionType, auraID, id);
     end);
 
     cb:SetSize(20, 20);
@@ -188,7 +203,13 @@ function SAO.AddOption(self, optionType, auraID, id, subValues, applyTextFunc, t
             firstCb:SetPoint("TOPLEFT", firstAnchor.frame, "BOTTOMLEFT", (firstAnchor.xOffset or 0) - 32, firstAnchor.yOffset or 0);
             cb:SetPoint("TOPLEFT", firstAnchor.frame, "BOTTOMLEFT", (firstAnchor.xOffset or 0) + 320, firstAnchor.yOffset or 0);
         end
+
         table.insert(SpellActivationOverlayOptionsPanel.additionalCheckboxes[optionType], cb);
+
+        if optionType == "alert" and #SpellActivationOverlayOptionsPanel.additionalCheckboxes[optionType] == 12 then
+            -- At the 12th alert checkbox, the divider should shrink to avoid overlapping with alert checkboxes
+            SpellActivationOverlayOptionsPanelSpellAlertVsGlowingButtonsDivider:SetWidth(256);
+        end
     end
 
     if (infoTooltip) then
@@ -211,26 +232,26 @@ function SAO.AddOption(self, optionType, auraID, id, subValues, applyTextFunc, t
         end);
     end
 
-    return cb;
+    return cb, sb;
 end
 
-function SAO.AddOptionLink(self, optionType, srcOption, dstOption)
-    if (not self.OptionLinks) then
-        self.OptionLinks = { [optionType] = { [dstOption] = srcOption } };
-    elseif (not self.OptionLinks[optionType]) then
-        self.OptionLinks[optionType] = { [dstOption] = srcOption };
+function SAO:AddOptionLink(optionType, srcAuraID, dstAuraID)
+    if (not OptionLinks) then
+        OptionLinks = { [optionType] = { [dstAuraID] = srcAuraID } };
+    elseif (not OptionLinks[optionType]) then
+        OptionLinks[optionType] = { [dstAuraID] = srcAuraID };
     else
-        self.OptionLinks[optionType][dstOption] = srcOption;
+        OptionLinks[optionType][dstAuraID] = srcAuraID;
     end
 end
 
-function SAO.GetOptions(self, optionType, auraID)
+function SAO:GetOptionsForAura(optionType, auraID)
     if (self.CurrentClass) then
         local classFile = self.CurrentClass.Intrinsics[2];
         local classOptions = SpellActivationOverlayDB and SpellActivationOverlayDB.classes and SpellActivationOverlayDB.classes[classFile];
         if (classOptions and classOptions[optionType]) then
-            if (self.OptionLinks and self.OptionLinks[optionType] and self.OptionLinks[optionType][auraID]) then
-                return classOptions[optionType][self.OptionLinks[optionType][auraID]];
+            if (OptionLinks and OptionLinks[optionType] and OptionLinks[optionType][auraID]) then
+                return classOptions[optionType][OptionLinks[optionType][auraID]];
             else
                 return classOptions[optionType][auraID];
             end

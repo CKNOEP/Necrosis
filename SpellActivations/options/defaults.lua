@@ -70,6 +70,9 @@ SAO.defaults = {
                 [16870] = { -- Omen of Clarity
                     [0] = true,
                 },
+                [20007] = { -- Holy Strength (Forever)
+                    [0] = true,
+                },
                 [135700] = { -- Omen of Clarity, Feral (Mists of Pandaria)
                     [0] = true,
                 },
@@ -79,7 +82,7 @@ SAO.defaults = {
                 [48517] = { -- Eclipse (Solar) (Wrath+)
                     [0] = true,
                 },
-                [408255] = { -- Eclipse (Lunar, Season of Discovery)
+                [408255] = { -- Eclipse (Lunar, Season of Discovery) / Eclipse (Forever)
                     [0] = true,
                 },
                 [408250] = { -- Eclipse (Solar, Season of Discovery)
@@ -88,7 +91,7 @@ SAO.defaults = {
                 [93400] = { -- Shooting Stars (Cataclysm+)
                     [0] = true,
                 },
-                [16886] = { -- Nature's Grace (Era - Wrath)
+                [16886] = { -- Nature's Grace (Forever, Era - Wrath)
                     [0] = false,
                 },
                 [46833] = { -- Wrath of Elune (Wrath)
@@ -122,6 +125,12 @@ SAO.defaults = {
                     [0] = true,
                 },
                 [145162] = { -- Dream of Cenarius, Guardian (Mists of Pandaria)
+                    [0] = true,
+                },
+                [1299796] = { -- Insight (Forever)
+                    [0] = true,
+                },
+                [1323400] = { -- Revelation (Forever)
                     [0] = true,
                 },
             },
@@ -178,7 +187,7 @@ SAO.defaults = {
         },
         ["HUNTER"] = {
             alert = {
-                [1495] = { -- Mongoose Bite (Era, TBC)
+                [1495] = { -- Mongoose Bite (Forever, Era, TBC)
                     [0] = true, -- Mongoose Bite
                 },
                 [34026] = { -- Kill Command (TBC)
@@ -196,6 +205,9 @@ SAO.defaults = {
                 [99060] = { -- Burning Adrenaline (Cataclysm)
                     [0] = true,
                 },
+                [415407]= { -- Rapid Killing (Forever)
+                    [0] = true,
+                },
                 [415414]= { -- Lock and Load (Season of Discovery)
                     [0] = true, -- any stacks
                 },
@@ -210,6 +222,12 @@ SAO.defaults = {
                 },
                 [19615] = { -- Frenzy (Mists of Pandaria)
                     [5] = true,
+                },
+                [1299796] = { -- Insight (Forever)
+                    [0] = true,
+                },
+                [1323410] = { -- Revelation (Forever)
+                    [0] = true,
                 },
             },
             glow = {
@@ -234,7 +252,7 @@ SAO.defaults = {
                 [82926] = { -- Master Marksman (Cataclysm)
                     [82928] = true, -- Aimed Shot!
                 },
-                [1495] = { -- Mongoose Bite (Era, TBC)
+                [1495] = { -- Mongoose Bite (Forever, Era, TBC)
                     [1495]  = true, -- Mongoose Bite
                 },
                 [94007] = { -- Killing Streak (2/2) (Cataclysm)
@@ -250,8 +268,8 @@ SAO.defaults = {
         },
         ["MAGE"] = {
             alert = {
-                [12536] = { -- Arcane Concentration (Era - Cataclysm)
-                    [0] = false,
+                [12536] = { -- Arcane Concentration (Forever, Era - Cataclysm)
+                    [0] = SAO.IsEra() and "genericarc_05" or false,
                 },
                 [79683] = { -- Arcane Missiles! (Cataclysm+)
                     [0] = true,
@@ -259,7 +277,7 @@ SAO.defaults = {
                 [44401] = { -- Missile Barrage (Wrath)
                     [0] = true,
                 },
-                [400589] = { -- Missile Barrage (Season of Discovery)
+                [400589] = { -- Missile Barrage (Forever, Season of Discovery)
                     [0] = true,
                 },
                 [400573]= { -- Arcane Blast (Season of Discovery)
@@ -275,8 +293,9 @@ SAO.defaults = {
                 [48108] = { -- Hot Streak (Wrath+)
                     [0] = true,
                 },
-                [400625] = { -- Hot Streak (Season of Discovery)
+                [400625] = { -- Heating Up (Forever) / Hot Streak (Season of Discovery)
                     [0] = true,
+                    [3] = true,
                 },
                 [64343] = { -- Impact (Wrath+)
                     [0] = true,
@@ -288,9 +307,9 @@ SAO.defaults = {
                     [0] = true, -- any stacks
                 },
                 [44544] = { -- Fingers of Frost (Cataclysm+)
-                    [0] = nil,  -- any stacks, set to nil to simplify DB migration
+                    [0] = true, -- any stacks
                 },
-                [400670]= { -- Fingers of Frost (Season of Discovery)
+                [400670]= { -- Fingers of Frost (Forever, Season of Discovery)
                     [0] = true, -- any stacks
                 },
                 [57761] = { -- Brain Freeze (Wrath+)
@@ -303,10 +322,25 @@ SAO.defaults = {
                     [0] = false,
                 },
                 [5276] = { -- Representative of spells triggering Frozen effect
-                    [0] = false,
+                    [0] = SAO.IsProject(SAO.FOREVER) and true or false,
+                },
+                [1226406] = { -- Arcane Tunneling (Season of Discovery)
+                    [0] = true,
+                },
+                [1248808] = { -- Revelation (Forever)
+                    [0] = true,
+                },
+                [1299796] = { -- Insight (Forever)
+                    [0] = true,
+                },
+                [1300140] = { -- Wit's End (Forever)
+                    [0] = true,
                 },
             },
             glow = {
+                [11426] = { -- Ice Barrier (Forever)
+                    [11426] = false,
+                },
                 [79683] = { -- Arcane Missiles! (Cataclysm, Mists of Pandaria)
                     [5143] = true, -- Arcane Missiles
                 },
@@ -325,7 +359,7 @@ SAO.defaults = {
                 },
                 [48108] = { -- Hot Streak (Wrath+)
                     [11366] = true, -- Pyroblast
-                    [92315] = nil,  -- Pyroblast! (Cataclysm), set to nil to simplify DB migration
+                    [92315] = true, -- Pyroblast! (Cataclysm)
                 },
                 [400625] = { -- Hot Streak (Season of Discovery)
                     [11366] = true, -- Pyroblast
@@ -350,8 +384,8 @@ SAO.defaults = {
                     [44572] = true, -- Deep Freeze (Wrath+)
                 },
                 [44544] = { -- Fingers of Frost (Cataclysm)
-                    [30455] = nil,  -- Ice Lance (TBC+), set to nil to simplify DB migration
-                    [44572] = nil,  -- Deep Freeze (Wrath+), set to nil to simplify DB migration
+                    [30455] = true,  -- Ice Lance (TBC+)
+                    [44572] = true,  -- Deep Freeze (Wrath+)
                 },
                 [400670]= { -- Fingers of Frost (Season of Discovery)
                     [400640]= true, -- Ice Lance (Season of Discovery)
@@ -382,6 +416,12 @@ SAO.defaults = {
         },
         ["PALADIN"] = {
             alert = {
+                [20007] = { -- Holy Strength (Forever)
+                    [0] = true,
+                },
+                [53672] = { -- Infusion of Light (Forever)
+                    [0] = true,
+                },
                 [54149] = { -- Infusion of Light (2/2 in Wrath-Cataclysm, Spec in Mists of Pandaria)
                     [0] = true,
                 },
@@ -409,6 +449,18 @@ SAO.defaults = {
                     [0] = true,
                 },
                 [144595] = { -- Divine Crusader (Mists of Pandaria)
+                    [0] = true,
+                },
+                [1299796] = { -- Insight (Forever)
+                    [0] = true,
+                },
+                [1311703] = { [0] = "min_stacks:3" }, -- Echo of Command (Forever)
+                [1311701] = { [0] = "min_stacks:1" }, -- Echo of Fury (Forever)
+                [1311704] = { [0] = "min_stacks:1" }, -- Echo of Righteousness (Forever)
+                [1311705] = { [0] = "min_stacks:1" }, -- Echo of Justice (Forever)
+                [1328198] = { [0] = "min_stacks:1" }, -- Echo of Light (Forever)
+                [1328206] = { [0] = "min_stacks:1" }, -- Echo of Wisdom (Forever)
+                [1323419] = { -- Revelation (Forever)
                     [0] = true,
                 },
             },
@@ -484,11 +536,20 @@ SAO.defaults = {
                 [144595] = { -- Divine Crusader (Mists of Pandaria)
                     [53385]  = true, -- Divine Storm
                 },
+                [1299090] = { -- Righteousness (Titan Reforged: Wrath)
+                    [1298728]= true, -- Pray for Light
+                },
             },
         },
         ["PRIEST"] = {
             alert = {
                 [14743] = {  -- Martyrdom (Era - Wrath)
+                    [0] = false,
+                },
+                [15269] = {  -- Blackout (Forever)
+                    [0] = true,
+                },
+                [27828] = {  -- Martyrdom (Forever)
                     [0] = false,
                 },
                 [33151] = {  -- Surge of Light (TBC - Wrath)
@@ -501,18 +562,18 @@ SAO.defaults = {
                     [0] = true,
                 },
                 [114255] = { -- Surge of Light (Mists of Pandaria)
-                    [0] = nil, -- set to nil to simplify DB migration
+                    [0] = true,
                 },
                 [87160] = {  -- Surge of Darkness (Mists of Pandaria)
                     [0] = true,
                 },
                 [63734] = { -- Serendipity (Wrath)
-                    [3] = true,  -- 3 stacks
+                    [3] = true,  -- 3 stacks = max stacks
                     [0] = false, -- any stacks but 3
                 },
                 [63735] = { -- Serendipity (Cataclysm+)
-                    [1] = nil, -- set to nil to simplify DB migration, from Serendipity at 0 stacks
-                    [2] = nil, -- set to nil to simplify DB migration, from Serendipity at 3 stacks
+                    [2] = true,  -- 2 stacks = max stacks
+                    [1] = false, -- 1 stack = any stacks but 2
                 },
                 [37706] = { -- Healing Trance / Eye of Gruul (TBC)
                     [0] = false,
@@ -521,14 +582,14 @@ SAO.defaults = {
                     [0] = false,
                 },
                 [413247]= { -- Serendipity (Season of Discovery)
-                    [3] = true,  -- 3 stacks
+                    [3] = true,  -- 3 stacks = max stacks
                     [0] = false, -- any stacks but 3
                 },
                 [431666] = {  -- Surge of Light (Season of Discovery)
                     [0] = true,
                 },
                 [431655] = {  -- Mind Spike (Season of Discovery)
-                    [3] = true,  -- 3 stacks
+                    [3] = true,  -- 3 stacks = max stacks 
                     [0] = false, -- any stacks but 3
                 },
                 [123266] = { -- Divine Insight, Discipline (Mists of Pandaria)
@@ -538,6 +599,15 @@ SAO.defaults = {
                     [0] = true,
                 },
                 [124430] = { -- Divine Insight, Shadow (Mists of Pandaria)
+                    [0] = true,
+                },
+                [1284536] = { -- Searing Light (Forever)
+                    [0] = true,
+                },
+                [1299796] = { -- Insight (Forever)
+                    [0] = true,
+                },
+                [1323377] = { -- Revelation (Forever)
                     [0] = true,
                 },
             },
@@ -564,10 +634,10 @@ SAO.defaults = {
                     [2060]  = true, -- Greater Heal
                 },
                 [88688] = { -- Surge of Light (Cataclysm+)
-                    [101062] = nil, -- Flash Heal (no mana), set to nil to simplify DB migration
+                    [101062] = true, -- Flash Heal (no mana)
                 },
                 [114255] = { -- Surge of Light (Mists of Pandaria)
-                    [2061] = nil, -- Flash Heal, set to nil to simplify DB migration
+                    [2061] = true, -- Flash Heal
                 },
                 [87160] = { -- Mind Melt (Cataclysm), Surge of Darkness (Mists of Pandaria)
                     [8092]  = true, -- Mind Blast (Cataclysm)
@@ -578,8 +648,8 @@ SAO.defaults = {
                     [596]  = true, -- Prayer of Healing
                 },
                 [63735] = { -- Serendipity (talent 2/2 in Cataclysm, spec in Mists of Pandaria)
-                    [2060] = nil, -- Greater Heal, set to nil to simplify DB migration
-                    [596]  = nil, -- Prayer of Healing, set to nil to simplify DB migration
+                    [2060] = true, -- Greater Heal
+                    [596]  = true, -- Prayer of Healing
                 },
                 [413247]= { -- Serendipity (Season of Discovery)
                     [2050] = true, -- Lesser Heal
@@ -605,8 +675,14 @@ SAO.defaults = {
         },
         ["ROGUE"] = {
             alert = {
-                [14251] = { -- Riposte (Era - Wrath)
+                [14143] = { -- Remorseless Attacks (Forever)
+                    [0] = true,
+                },
+                [14251] = { -- Riposte (Forever, Era - Wrath)
                     [0] = "cd:off",
+                },
+                [20007] = { -- Holy Strength (Forever)
+                    [0] = true,
                 },
                 [462707] = { -- Cutthroat (Season of Discovery)
                     [0] = true,
@@ -614,12 +690,19 @@ SAO.defaults = {
                 [121153] = { -- Blindside (Mists of Pandaria)
                     [0] = true,
                 },
+                [1329326] = { -- Ghostly Strike - damage buff (Forever)
+                    [0] = true,
+                },
             },
             glow = {
+                [14278] = { -- Ghostly Strike - ability (Forever)
+                    [703] = true, -- Garrote
+                    [8676] = true, -- Ambush
+                },
                 [14158] = { -- Murderous Intent (not an actual buff) (Cataclysm)
                     [53] = true, -- Backstab
                 },
-                [14251] = { -- Riposte (Era - Wrath)
+                [14251] = { -- Riposte (Forever, Era - Wrath)
                     [14251] = "cd:off", -- Riposte
                 },
                 [462707] = { -- Cutthroat (Season of Discovery)
@@ -628,11 +711,20 @@ SAO.defaults = {
                 [111240] = { -- Dispatch (Mists of Pandaria)
                     [111240] = false, -- Dispatch
                 },
+                [1329283] = { -- Shank (Forever)
+                    [1329283] = false, -- Shank
+                },
             },
         },
         ["SHAMAN"] = {
             alert = {
                 [16246] = { -- Elemental Focus
+                    [0] = SAO.IsProject(SAO.ERA + SAO.TBC + SAO.WRATH) and "echo_of_the_elements" or true,
+                },
+                [20007] = { -- Holy Strength (Forever)
+                    [0] = true,
+                },
+                [27775] = { -- Representative spell ID of Stormstrike debuff (Forever)
                     [0] = true,
                 },
                 [29063] = { -- Eye of the Storm (Era, TBC)
@@ -654,11 +746,11 @@ SAO.defaults = {
                     [5] = true, -- 5 stacks
                     [0] = true, -- any stacks but 5
                 },
-                [408505] = { -- Maelstrom Weapon (Season of Discovery)
+                [408505] = { -- Maelstrom Weapon (Forever, Season of Discovery)
                     [5] = true, -- 5 stacks
                     [0] = true, -- any stacks but 5
-                    [6] = true, -- 6-9 stacks
-                    [10]= true, -- 10 stacks
+                    [6] = true, -- 6-9 stacks (Season of Discovery)
+                    [10]= true, -- 10 stacks (Season of Discovery)
                 },
                 [53390] = { -- Tidal Waves (Wrath+)
                     [0] = false, -- any stacks
@@ -681,8 +773,17 @@ SAO.defaults = {
                     [8] = false,
                     [9] = true,
                 },
+                [1299796] = { -- Insight (Forever)
+                    [0] = true,
+                },
+                [1323418] = { -- Revelation (Forever)
+                    [0] = true,
+                },
             },
             glow = {
+                [17364] = { -- Stormstrike (Forever)
+                    [17364] = false,
+                },
                 [43339] = { -- Shamanistic Focus (TBC-Cataclysm)
                     [8042] = false, -- Earth Shock
                     [8050] = false, -- Flame Shock
@@ -698,6 +799,9 @@ SAO.defaults = {
                     [77472]  = false, -- Greater Healing Wave (Cataclysm)
                     [73920]  = false, -- Healing Rain (Cataclysm)
                     [117014] = false, -- Elemental Blast (Mists of Pandaria)
+                },
+                [408498] = { -- Maelstrom Weapon talent (Forever) - not the buff, to avoid conflict
+                    [403] = true, -- Lightning Bolt
                 },
                 [408505] = { -- Maelstrom Weapon (Season of Discovery)
                     [403]   = false, -- Lightning Bolt
@@ -715,7 +819,7 @@ SAO.defaults = {
                     [1064] = false,  -- Chain Heal
                 },
                 [51505] = { -- Lava Burst, for Lava Surge (Cataclysm)
-                    [51505] = true,
+                    [51505] = not SAO.IsProject(SAO.MOP_AND_ONWARD),
                 },
                 [53390] = { -- Tidal Waves (Wrath+)
                     [8004] = false, -- Lesser Healing Wave / Healing Surge (Cataclysm)
@@ -754,7 +858,7 @@ SAO.defaults = {
                 [122355] = { -- Molten Core (Mists of Pandaria)
                     [0] = true, -- any stacks
                 },
-                [440873] = { -- Decimation (Season of Discovery)
+                [440873] = { -- Decimation (Forever, Season of Discovery)
                     [0] = true,
                 },
                 [47283] = { -- Empowered Imp (Wrath+)
@@ -777,6 +881,12 @@ SAO.defaults = {
                 },
                 [108683] = { -- Fire and Brimstone (Mists of Pandaria)
                     [0] = false,
+                },
+                [1299796] = { -- Insight (Forever)
+                    [0] = true,
+                },
+                [1323392] = { -- Revelation (Forever)
+                    [0] = true,
                 },
             },
             glow = {
@@ -838,6 +948,18 @@ SAO.defaults = {
         },
         ["WARRIOR"] = {
             alert = {
+                [6572] = { -- Revenge
+                    [0] = true,
+                },
+                [7384] = { -- Overpower
+                    [0] = "stance:1",
+                },
+                [7887] = { -- Overpower (Rank 2) (Forever)
+                    [-1] = true,
+                },
+                [20007] = { -- Holy Strength (Forever)
+                    [0] = true,
+                },
                 [52437] = { -- Sudden Death (Wrath+)
                     [0] = true, -- any stacks (up to 2 stacks with tier 10)
                 },
@@ -873,11 +995,17 @@ SAO.defaults = {
                 },
                 [122510]= { -- Ultimatum (Mists of Pandaria)
                     [0] = true,
-                }
+                },
+                [1289681]={ -- Bloodthrill (Forever)
+                    [-1] = true,
+                },
             },
             glow = {
                 [7384] = { -- Overpower
                     [7384] = "stance:1", -- Overpower
+                },
+                [7887] = { -- Overpower (Rank 2) (Forever)
+                    [7384] = false,
                 },
                 [6572] = { -- Revenge
                     [6572] = "stance:2", -- Revenge
@@ -888,8 +1016,8 @@ SAO.defaults = {
                 [34428] = { -- Victory Rush (TBC+)
                     [34428] = true, -- Victory Rush
                 },
-                [402927]= { -- Victory Rush (Season of Discovery)
-                    [402927]= true, -- Victory Rush (Season of Discovery)
+                [402927]= { -- Victory Rush (Forever, Season of Discovery)
+                    [402927]= true, -- Victory Rush (Forever, Season of Discovery)
                 },
                 [402911]= { -- Raging Blow (Season of Discovery)
                     [402911]= true, -- Raging Blow (Season of Discovery)
@@ -951,13 +1079,3 @@ SAO.defaults = {
         },
     },
 }
-
-if SAO.IsEra() then
-    -- Options that have different default values for Classic Era
-    SAO.defaults.classes["MAGE"]["alert"][12536][0] = "genericarc_05"; -- Clearcasting
-end
-
-if SAO.IsProject(SAO.ERA + SAO.TBC + SAO.WRATH) then
-    -- Options that have different default values for Classic Era, The Burning Crusade, and Wrath of the Lich King
-    SAO.defaults.classes["SHAMAN"]["alert"][16246][0] = "echo_of_the_elements"; -- Elemental Focus
-end

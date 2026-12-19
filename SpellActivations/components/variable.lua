@@ -102,9 +102,23 @@ SAO.Variable = {
 
         check(var, "event", 'table');
         check(var.event, "isRequired", { 'boolean', 'function' }); -- SAO.IsCata() and select(2, UnitClass("player")) == "PALADIN"
-        check(var.event, "names", 'table'); -- { "UNIT_POWER_FREQUENT" }
+        check(var.event, "names", { 'table', 'nil' }); -- { "UNIT_POWER_FREQUENT" }
         for _, eventName in ipairs(var.event.names or {}) do
             check(var.event, eventName, { 'function', 'nil' });
+        end
+        check(var.event, "unitNames", { 'table', 'nil' }); -- { player = "UNIT_COMBAT" }
+        for unitName, eventName in pairs(var.event.unitNames or {}) do
+            if type(unitName) ~= 'string' then
+                error("Invalid unit name "..tostring(unitName).." in event.unitNames of variable "..tostring(var.core));
+            end
+            check(var.event.unitNames, unitName, { 'string', 'table' });
+            if type(eventName) == 'string' then
+                check(var.event, eventName, { 'function', 'nil' });
+            elseif type(eventName) == 'table' then
+                for _, subEventName in ipairs(eventName) do
+                    check(var.event, subEventName, { 'function', 'nil' });
+                end
+            end
         end
 
         check(var, "condition", 'table');
@@ -133,6 +147,11 @@ SAO.Variable = {
             check(var.import.classes, "ignore", { 'string', 'table', 'nil' });
         end
 
+        check(var, "macro", { 'table', 'nil' });
+        if type(var.macro) == 'table' then
+            check(var.macro, "getCondition", { 'function', 'nil' });
+        end
+
         -- Uniqueness tests
         for _, var2 in pairs(SAO.Variables) do
             if var.order == var2.order then
@@ -159,11 +178,12 @@ SAO.Variable = {
 
         -- Add the hash setter and getter directly to the Hash class definition
         SAO.Hash["has"..var.core] = function(hash) return bit.band(hash.hash, var.hash.mask) ~= 0 end;
-        SAO.Hash["set"..var.core] = var.hash.setterFunc;
+        SAO.Hash["set"..var.core] = function(hash, ...) var.hash.setterFunc(hash, ...) return hash end;
         SAO.Hash["get"..var.core] = var.hash.getterFunc;
         if var.hash.toAnyFunc then
             SAO.Hash["toAny"..var.core] = var.hash.toAnyFunc;
         end
+        SAO.Hash["toWithout"..var.core] = function(hash) return bit.band(hash.hash, bit.bnot(var.hash.mask)) end;
 
         -- Add the bucket setter directly to the bucket class declaration
         SAO.Bucket["set"..var.core] = function(bucket, value)
@@ -177,9 +197,16 @@ SAO.Variable = {
             if bucket.onVariableChanged and bucket.onVariableChanged[var.core] then
                 bucket.onVariableChanged[var.core](bucket.hashCalculator, oldValue, value, bucket);
             end
-            if bucket.trigger:isFullyInformed() then
+            if bucket.trigger:isFullyInformed()
+            or (bucket.secretStacks and bucket.trigger:isFullyInformedExcept(SAO.TRIGGER_AURA))
+            then
                 bucket:applyHash();
             end
+        end
+
+        -- Add the macro condition generator to be invoked automatically when calling Bucket:craftMacroCondition
+        if var.macro and var.macro.getCondition then
+            SAO.Bucket.addMacroConditionGenerator(var.macro.getCondition); -- Static method
         end
 
         -- Add a dependency importer directly to the bucket class declaration
@@ -210,14 +237,26 @@ SAO.Variable = {
             var.condition.noeToHash
         );
 
+        local function addEventProxy(eventName)
+            if var.event[eventName] then
+                if SAO.VariableEventProxy[eventName] then
+                    tinsert(SAO.VariableEventProxy[eventName], var);
+                else
+                    SAO.VariableEventProxy[eventName] = { var };
+                end
+            end
+        end
         if type(var.event.isRequired) == 'function' and var.event.isRequired()
         or type(var.event.isRequired) == 'boolean' and var.event.isRequired then
             for _, eventName in ipairs(var.event.names or {}) do
-                if var.event[eventName] then
-                    if SAO.VariableEventProxy[eventName] then
-                        tinsert(SAO.VariableEventProxy[eventName], var);
-                    else
-                        SAO.VariableEventProxy[eventName] = { var };
+                addEventProxy(eventName);
+            end
+            for unitName, eventName in pairs(var.event.unitNames or {}) do
+                if type(eventName) == 'string' then
+                    addEventProxy(eventName);
+                elseif type(eventName) == 'table' then
+                    for _, subEventName in ipairs(eventName) do
+                        addEventProxy(subEventName);
                     end
                 end
             end
@@ -326,3 +365,5 @@ SAO.VariableImporter = {
 }
 
 SAO.VariableEventProxy = {}
+
+SAO.VariableHelpers = {} -- May be filled by any variable willing to expose helpers
