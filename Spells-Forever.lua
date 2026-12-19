@@ -243,7 +243,7 @@ Notes:
 	
 	-- ::: Stones
 	-- Create Soulstone || Création pierre d'âme (MOP version)
-	[20707] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "soulstone", Length = 900, Cooldown = 0, Buff = false, RestoreBuff = true}, -- MOP Soulstone (15 min duration)
+	[20707] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "soulstone", Length = 1800, Cooldown = 0, Buff = false, RestoreBuff = true}, -- Soulstone, 30 min duration (also the Minor Soulstone use on Forever)
 
 
 	-- Forever: the Soulstone is an item (Classic ids), created by ranked spells || Forever : pierre d'âme = objet, créée par des sorts à rangs
@@ -578,10 +578,10 @@ Notes:
 	-- Soulstone usage results (Cataclysm only - don't exist as castables in MOP)
 	-- In MOP there is only one Soulstone spell (20707) for creation - commented out
 	--[20707] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "minor_ss_used",   Result = true, Cooldown = 900, Group = 1, }, -- ss_rez
-	[20762] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "lesser_ss_used",  Result = true, Cooldown = 900, Group = 1, }, --
-	[20763] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "ss_used",         Result = true, Cooldown = 900, Group = 1, }, --
-	[20764] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "greater_ss_used", Result = true, Cooldown = 900, Group = 1, }, --
-	[20765] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "major_ss_used",   Result = true, Cooldown = 900, Group = 1, }, --
+	[20762] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "lesser_ss_used",  Result = true, Cooldown = 1800, Group = 1, }, --
+	[20763] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "ss_used",         Result = true, Cooldown = 1800, Group = 1, }, --
+	[20764] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "greater_ss_used", Result = true, Cooldown = 1800, Group = 1, }, --
+	[20765] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "major_ss_used",   Result = true, Cooldown = 1800, Group = 1, }, --
 	--[27239] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "master_ss_used",  Result = true, Cooldown = 900, Group = 1, }, --
 	--[47883] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "demonic_ss_used",  Result = true, Cooldown = 900, Group = 1, }, -- 	
 

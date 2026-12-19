@@ -218,7 +218,7 @@ Local.DefaultConfig = {
 		[20] = {usage = "dark_pact", show = true},        -- Shadow Pact (30s)
 
 		-- SUMMONING & RITUALS (3 total with Timer=true)
-		[21] = {usage = "soulstone", show = true},        -- Soulstone (900s = 15min)
+		[21] = {usage = "soulstone", show = true},        -- Soulstone (1800s = 30min)
 		[22] = {usage = "summoning", show = true},        -- Ritual of Summoning (600s)
 		[23] = {usage = "rit_of_doom", show = false},     -- Ritual of Doom (600s)
 
@@ -494,7 +494,7 @@ function UpdateIcons()
 	if Local.TimerManagement.SpellTimer then
 		for index = 1, #Local.TimerManagement.SpellTimer, 1 do
 		--print(Local.TimerManagement.SpellTimer[index].Name)
-			if  Local.TimerManagement.SpellTimer[index].Name == Necrosis.GetSpellName("soulstone") 
+			if  Necrosis.IsSpellRez(Local.TimerManagement.SpellTimer[index].Name) -- creation or resurrection spell name
 			and Local.TimerManagement.SpellTimer[index].TimeMax > 0 then
 				SoulstoneInUse = true
 				break
@@ -3384,7 +3384,8 @@ function Necrosis:TradeStone()
 		and not (UnitCanAttack("player", "target") or SameValue(UnitName("target"), UnitName("player"))) then
 				C_Container.PickupContainerItem(Local.Stone.Health.Location[1], Local.Stone.Health.Location[2])
 				if CursorHasItem() then
-					DropItemOnUnit("target")
+					local DropItem = DropItemOnUnit or C_Item.DropItemOnUnit
+					DropItem("target")
 					Local.Trade.Complete = true
 				end
 				return
