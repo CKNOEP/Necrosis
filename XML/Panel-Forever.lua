@@ -8,6 +8,14 @@ end
 local function Necrosis_HideFrame(f)
 	if f and not (InCombatLockdown() and f:IsProtected()) then f:Hide() end
 end
+-- Title of an options page; the reminder page is not in Config.Panel || Titre d'une page
+local function Necrosis_PanelTitle(id)
+	if id == 8 then
+		local L = LibStub("AceLocale-3.0"):GetLocale(NECROSIS_ID, true)
+		return L["CONFIG_REMINDER"]
+	end
+	return Necrosis.Config.Panel[id]
+end
 
 --[[
     Necrosis
@@ -178,6 +186,7 @@ function Necrosis:OpenConfigPanel()
 			"Spell_Nature_TimeStop",
 			"Ability_Creature_Disease_05",
 		"Spell_Demonic_Summon_Infernal",  -- SummonQueue
+		"INV_Misc_PocketWatch_01",  -- Reminders
 			--"spell_fire_playingwithfire",
 		}
 	 
@@ -192,7 +201,7 @@ function Necrosis:OpenConfigPanel()
 			frame:SetScript("OnEnter", function(self)
 				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 				
-				GameTooltip:SetText(me.Config.Panel[i + 1])
+				GameTooltip:SetText(Necrosis_PanelTitle(i + 1))
 			end)
 			frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 			frame:SetScript("OnClick", function() Necrosis:SetPanel(i + 1) end)
@@ -237,7 +246,7 @@ end
 -- Function to display different pages of the control panel || Fonction permettant l'affichage des différentes pages du panneau de configuration
 function Necrosis:SetPanel(PanelID)
 	local TabName
-	for index=1, 7, 1 do -- index a ajuster en focntion
+	for index=1, 8, 1 do -- index a ajuster en focntion
 		TabName = _G["NecrosisGeneralTab"..index]
 		if index == PanelID then
 			TabName:SetChecked(1)
@@ -245,7 +254,15 @@ function Necrosis:SetPanel(PanelID)
 			TabName:SetChecked(nil)
 		end
 	end
-	NecrosisGeneralPageText:SetText(self.Config.Panel[PanelID])
+	NecrosisGeneralPageText:SetText(Necrosis_PanelTitle(PanelID))
+	if PanelID == 8 then
+		for _, name in ipairs({"Messages", "Sphere", "Buttons", "Menus", "Timers", "Misc", "SummonQueue"}) do
+			Necrosis_HideFrame(_G["Necrosis"..name.."Config"])
+		end
+		self:SetReminderConfig()
+		return
+	end
+	Necrosis_HideFrame(NecrosisReminderConfig)
 	if PanelID == 1 then
 		Necrosis_HideFrame(NecrosisSphereConfig)
 		Necrosis_HideFrame(NecrosisButtonsConfig)

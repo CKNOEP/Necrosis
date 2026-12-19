@@ -3425,9 +3425,12 @@ local function SetState(f, state)
 end
 local function HideList(list, parent)
 	for i, v in pairs(list) do
-		menuVariable = _G[Necrosis.Warlock_Buttons[v.f_ptr].f]
+		local menuVariable = _G[Necrosis.Warlock_Buttons[v.f_ptr].f]
 		if menuVariable then
 			menuVariable:Hide()
+			-- Detach from the menu button: the secure toggle shows all its children (report by urgarth)
+			-- Détaché du bouton de menu : l'ouverture sécurisée affiche tous ses enfants
+			menuVariable:SetParent(UIParent)
 			menuVariable:ClearAllPoints()
 			menuVariable:SetPoint("CENTER", parent, "CENTER", 3000, 3000)
 		end
@@ -3492,6 +3495,9 @@ local function MenuStep(menu)
 	return 32 + (NecrosisConfig[menu.."MenuSpacing"] or 0)
 end
 Necrosis.HasMenuSpacing = true -- the options panel shows the spacing sliders
+
+-- This version reads NecrosisConfig.HideUnlearned (option of the Menus page)
+Necrosis.HasHideUnlearned = true
 
 function Necrosis:CreateMenu()
 	Local.Menu.Pet = setmetatable({}, metatable)
@@ -3566,7 +3572,7 @@ function Necrosis:CreateMenu()
 				)
 			end
 			menuVariable = Necrosis:CreateMenuItem(v)
-			if menuVariable then
+			if menuVariable and (spellKnown or not NecrosisConfig.HideUnlearned) then
 				if not spellKnown then
 					-- Griser et désactiver pour sort non appris
 					menuVariable:SetAttribute("type1", nil)
@@ -3646,7 +3652,7 @@ function Necrosis:CreateMenu()
 
 			menuVariable = Necrosis:CreateMenuItem(v) -- Necrosis:CreateMenuBuff(v.f_ptr)
 
-			if menuVariable then
+			if menuVariable and (spellKnown or not NecrosisConfig.HideUnlearned) then
 				if not spellKnown then
 					-- Griser et désactiver pour sort non appris
 					menuVariable:SetAttribute("type1", nil)
@@ -3715,7 +3721,7 @@ function Necrosis:CreateMenu()
 			local spellKnown = Necrosis.IsSpellKnown(v.high_of) -- in spell book
 
 			menuVariable = Necrosis:CreateMenuItem(v)
-			if menuVariable then
+			if menuVariable and (spellKnown or not NecrosisConfig.HideUnlearned) then
 				if not spellKnown then
 					-- Griser et désactiver pour sort non appris
 					menuVariable:SetAttribute("type1", nil)

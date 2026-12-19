@@ -310,6 +310,29 @@ function Necrosis:SetMenusConfig()
 		--frame:SetDisabledTextColor(0.75, 0.75, 0.75)
 
 		-- Cacher les menus sur un click
+		-- Hide the spells not learned yet instead of greying them out || Masquer les sorts non appris au lieu de les griser
+		if Necrosis.HasHideUnlearned then -- Forever only
+			local hideBox = CreateFrame("CheckButton", "NecrosisHideUnlearned", NecrosisMenusConfig1, "UICheckButtonTemplate")
+			hideBox:SetSize(24, 24)
+			hideBox:SetPoint("LEFT", NecrosisMenusConfig1, "BOTTOMLEFT", 25, 275)
+			local hideText = hideBox:CreateFontString(nil, nil, "GameFontNormalSmall")
+			hideText:SetPoint("LEFT", hideBox, "RIGHT", 5, 1)
+			hideText:SetTextColor(1, 1, 1)
+			local hideL = LibStub("AceLocale-3.0"):GetLocale(NECROSIS_ID, true)
+			hideText:SetText(hideL["HIDE_UNLEARNED"])
+			hideBox:SetScript("OnShow", function(self) self:SetChecked(NecrosisConfig.HideUnlearned) end)
+			hideBox:SetScript("OnClick", function(self)
+				-- Menus are protected: no rebuild in combat || Menus protégés : pas de reconstruction en combat
+				if InCombatLockdown() then
+					self:SetChecked(NecrosisConfig.HideUnlearned)
+					return
+				end
+				NecrosisConfig.HideUnlearned = self:GetChecked() and true or false
+				Necrosis:CreateMenu()
+			end)
+			hideBox:SetChecked(NecrosisConfig.HideUnlearned)
+		end
+
 		frame = CreateFrame("CheckButton", "NecrosisCloseMenu", NecrosisMenusConfig1, "UICheckButtonTemplate")
 		frame:EnableMouse(true)
 		frame:SetWidth(24)
