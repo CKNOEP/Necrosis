@@ -260,6 +260,32 @@ function Necrosis:BuffSpellAttribute()
 end
 
 -- On associe les démons au clic sur le bouton concerné
+-- Demons that Demonic Sacrifice accepts, with their creature id || Demons sacrifiables et identifiant de creature
+local SacrificeDemons = {imp = 416, voidwalker = 1860, succubus = 1863, felhunter = 417, felguard = 17252}
+
+-- The localized family name used by [pet:...] is read from the game the first time each demon is out
+-- Le nom de famille attendu par [pet:...] est lu en jeu la premiere fois que chaque demon est present
+local petWatcher = CreateFrame("Frame")
+petWatcher:RegisterUnitEvent("UNIT_PET", "player")
+petWatcher:SetScript("OnEvent", function()
+	C_Timer.After(0.5, function()
+		if InCombatLockdown() or not NecrosisConfig then return end
+		local guid, family = UnitGUID("pet"), UnitCreatureFamily("pet")
+		if not guid or not family then return end
+		if issecretvalue and (issecretvalue(guid) or issecretvalue(family)) then return end
+		local id = tonumber((select(6, strsplit("-", guid))))
+		for demon, creature in pairs(SacrificeDemons) do
+			if creature == id then
+				NecrosisConfig.PetFamily = NecrosisConfig.PetFamily or {}
+				if NecrosisConfig.PetFamily[demon] ~= family then
+					NecrosisConfig.PetFamily[demon] = family
+					Necrosis:PetSpellAttribute()
+				end
+			end
+		end
+	end)
+end)
+
 function Necrosis:SetPetSpellAttribute(button)
 	if InCombatLockdown() then
 		return
@@ -304,13 +330,21 @@ function Necrosis:SetPetSpellAttribute(button)
 				f:SetAttribute("spell2", spellName)
 			end
 
-			-- Maj+clic droit : sacrifice du demon choisi dans les options
-			if Necrosis.NameDemon[NecrosisConfig.NecrosisDemonSacrifice] == f.high_of then
-				local sacName = Necrosis.GetSpellCastName("sacrifice")
-				if sacName then
-					f:SetAttribute("shift-type2", "spell")
-					f:SetAttribute("shift-spell2", sacName)
+			-- Maj+clic droit : invoquer ce demon puis le sacrifier. Un clic = un sort : le premier invoque, le suivant
+			-- sacrifie. Shift+right-click: summon this demon, then sacrifice it (one spell per click).
+			local sacName = Necrosis.GetSpellCastName("sacrifice")
+			if sacName and spellName and SacrificeDemons[f.high_of] then
+				-- Family already seen: if this demon is out, sacrifice at once; else follow the sequence
+				-- Famille connue : si ce demon est deja la, sacrifice direct ; sinon on suit la sequence
+				local family = NecrosisConfig.PetFamily and NecrosisConfig.PetFamily[f.high_of]
+				local macro
+				if family then
+					macro = "/cast [pet:"..family.."] "..sacName.."; "..spellName
+				else
+					macro = "/castsequence reset=30 "..spellName..", "..sacName
 				end
+				f:SetAttribute("shift-type2", "macro")
+				f:SetAttribute("shift-macrotext2", macro)
 			end
 		else
 			-- Retail 12.0: Use numbered attributes (helpbutton1, type1, spell1)
