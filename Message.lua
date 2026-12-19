@@ -27,18 +27,15 @@ function Necrosis:Msg(msg, type)
 
 		-- dispatch the message to the appropriate chat channel depending on the message type
 		if (type == "WORLD") then
-			if UnitInRaid("player") then
+			-- Instance groups first: RAID and PARTY do not reach them (PR #29)
+			if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
+				SendChatMessage(msg, "INSTANCE_CHAT")
+			elseif UnitInRaid("player") then
 				-- send to all raid members
 				SendChatMessage(msg, "RAID")
 			elseif UnitInParty("player") then
 				-- send to party members
 				SendChatMessage(msg, "PARTY")
-			elseif IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
-				SendChatMessage(msg, "INSTANCE_CHAT")
-			elseif UnitInParty("player") then
-			-- send to party members
-				SendChatMessage(msg, "PARTY")
-			
 			else
 				-- not in a group so lets use the 'say' channel
 				if (inInstance) then SendChatMessage(msg, "SAY") end
