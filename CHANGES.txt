@@ -2,6 +2,30 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.10.0 (2026-12-19)
+================================================================================
+NEW FEATURES (Forever)
+----------------------
+- Reminders tab: a small movable bar shows the important buffs and consumables
+  that are missing or about to expire (demon armor, weapon stone or oil, Soul
+  Link, Demonic Sacrifice, Healthstone, Soulstone, food, flask, elixirs, potion)
+  - Click an icon to cast or use it
+  - Warning from 1 to 5 minutes before the end
+  - Each reminder: on/off, always or only in raid
+  - Disabled by default, out of combat only (the game hides auras in combat)
+  - English and French; food and consumable detection still needs feedback
+- "Hide spells not learned yet" option for the demon, buff and curse menus
+
+BUG FIXES (Forever)
+-------------------
+- Shift+right-click on a demon button summons it, a second one sacrifices it
+  (thanks Rhythm)
+
+BUG FIXES (All versions)
+------------------------
+- Lua error at login on German, Spanish, Mexican, Russian and Chinese clients
+  (thanks urgarth)
+
 VERSION 8.9.1 (2026-12-19)
 ================================================================================
 BUG FIXES (Forever)
