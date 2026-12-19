@@ -2,6 +2,16 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.11.0 (2026-12-19)
+================================================================================
+NEW FEATURES (Forever)
+----------------------
+- New version notice: you are told, once per session, when someone in your guild
+  or group runs a newer Necrosis (from this version on)
+- Necrosis now answers a hidden "do you use Necrosis?" request from other addons.
+  Nothing is shown to others and nothing is collected
+- Misc page: "Talk to other Necrosis users" check box, to turn both off
+
 VERSION 8.10.0 (2026-12-19)
 ================================================================================
 NEW FEATURES (Forever)
