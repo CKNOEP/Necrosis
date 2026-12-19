@@ -908,6 +908,9 @@ Necrosis.Warlock_Lists = {
 		[5] = {f_ptr = "pets", menu = "pets", },
 		[6] = {f_ptr = "curses", menu = "curses", },
 		[7] = {f_ptr = "destroy_shards", high_of = "destroy_shards", item = true},
+		-- Appended at the end: StonePosition is indexed by this list || Ajoutés en fin : StonePosition suit cet index
+		[8] = {f_ptr = "fire_stone", high_of = "firestone", },
+		[9] = {f_ptr = "spell_stone", high_of = "spellstone", },
 		
 --		[9] = {f_ptr = "hearth_stone", item = "Hearthstone",},
 	},
@@ -1029,22 +1032,16 @@ Necrosis.Warlock_Lists = {
 		demonic_ss			= {id = 36895, }, --
 
 	},
-	["spell_stones"] = {
-		spell				= {id = 41191, }, --
-		greater_spell		= {id = 41192, }, --
-		major_spell			= {id = 41193, }, --
-		master_spell		= {id = 41194, }, --
-		demonic_spell		= {id = 41195, }, --
-		grand_spell			= {id = 41196, }, --		
+	["spell_stones"] = { -- Forever uses the Classic item ids
+		spell				= {id = 5522, },
+		greater_spell		= {id = 13602, },
+		major_spell			= {id = 13603, },
 	},
 	["fire_stones"] = {
-		lesser_fire			= {id = 41170, }, -- 
-		fire				= {id = 41169, }, --
-		greater_fire		= {id = 41171, }, --
-		major_fire			= {id = 41172, }, --
-		master_fire			= {id = 40773, }, --
-		fel_fire			= {id = 41173, }, --
-		grand_fire			= {id = 41174, }, --	
+		lesser_fire			= {id = 1254, },
+		fire				= {id = 13699, },
+		greater_fire		= {id = 13700, },
+		major_fire			= {id = 13701, },
 	},
 	["auras"] = { -- buffs and debuffs
 		fear_ward			= {id = 19337, }, -- Dwarf priest racial trait

@@ -199,8 +199,8 @@ function Necrosis:SetButtonsConfig()
 
 
 	-- Groupe 1: Boutons Pierres
-	local boutons_pierres = {"HealthStone", "Soulstone"}
-	local pierre_indices = {1, 2}  -- Forever: numérotation compacte (1=HS 2=SS 3=sorts 4=monture 5=démons 6=malédictions)
+	local boutons_pierres = {"HealthStone", "Soulstone", "Firestone", "Spellstone"}
+	local pierre_indices = {1, 2, 8, 9}  -- Forever: 1=HS 2=SS 3=sorts 4=monture 5=démons 6=malédictions 7=fragments 8=feu 9=sort
 	local firstCheckboxPierres = nil
 	local initY_pierres = 340
 	for i in ipairs(boutons_pierres) do
@@ -613,6 +613,14 @@ function Necrosis:SetButtonsConfig()
 	for i in ipairs(boutons) do
 		_G["NecrosisShow"..boutons[i]]:SetChecked(NecrosisConfig.StonePosition[i] > 0)
 		_G["NecrosisShow"..boutons[i]]:SetText(self.Config.Buttons.Name[i])
+	end
+
+	-- Firestone and Spellstone (8th and 9th entries)
+	local StoneLbl = LibStub("AceLocale-3.0"):GetLocale(NECROSIS_ID, true)
+	for _, stone in ipairs({ {"Firestone", 8, "SHOW_FIRE_STONE"}, {"Spellstone", 9, "SHOW_SPELL_STONE"} }) do
+		local check = _G["NecrosisShow"..stone[1]]
+		check:SetChecked((NecrosisConfig.StonePosition[stone[2]] or stone[2]) > 0)
+		check:SetText((StoneLbl and StoneLbl[stone[3]]) or ("Show "..stone[1].." button"))
 	end
 
 	-- Destroy Shards button (7th entry, ported from the Anniversary version, issue #46)

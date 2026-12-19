@@ -814,10 +814,11 @@ function Necrosis:FirestoneUpdateAttribute(nostone)
 		return
 	end
 
-	f:SetAttribute("type1", "item")
-	f:SetAttribute("item1", NecrosisConfig.ItemSwitchCombat[2])
---	f:SetAttribute("type1", "macro")
---	f:SetAttribute("macrotext*", "/cast "..NecrosisConfig.ItemSwitchCombat[2].."\n/use 16")
+	-- Forever: the stone imbues the main hand weapon || la pierre enchante l'arme principale
+	if NecrosisConfig.ItemSwitchCombat[2] then
+		f:SetAttribute("type1", "macro")
+		f:SetAttribute("macrotext*", "/cast "..NecrosisConfig.ItemSwitchCombat[2].."\n/use 16")
+	end
 end
 
 --[[ https://wowwiki.fandom.com/wiki/SecureActionButtonTemplate

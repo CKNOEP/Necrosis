@@ -609,8 +609,7 @@ function UpdateIcons()
 			Local.Stone.Spell.Mode = 1
 		end
 		-- If out of combat and we can create a stone, we associate the left button to create a stone. || Si hors combat et qu'on peut créer une pierre, on associe le bouton gauche à créer une pierre.
-		if Necrosis.IsSpellKnown("spellstone") 
-		and NecrosisConfig.ItemSwitchCombat[3] then
+		if Necrosis.IsSpellKnown("spellstone") then
 			Necrosis:SpellstoneUpdateAttribute("NoStone")
 		end
 	end
@@ -641,8 +640,7 @@ function UpdateIcons()
 			Local.Stone.Fire.Mode = 1
 		end
 		-- If out of combat and we can create a stone, we associate the left button to create a stone. || Si hors combat et qu'on peut créer une pierre, on associe le bouton gauche à créer une pierre.
-		if Necrosis.IsSpellKnown("firestone") 
-		and NecrosisConfig.ItemSwitchCombat[2] then
+		if Necrosis.IsSpellKnown("firestone") then
 			Necrosis:FirestoneUpdateAttribute("NoStone")
 		end
 	end
@@ -2431,7 +2429,6 @@ function Necrosis:BuildButtonTooltip(button)
 				AddCastAndCost("spellstone")
 			end
 			GameTooltip:AddLine(Necrosis.TooltipData[Type].Text[Local.Stone.Spell.Mode])
-			GameTooltip:AddLine(GetItemCount(41196, nil, true).." "..L["SPELLSTONE_CHARGES"])
 		-- Fire stone ||Pierre de feu
 		elseif (Type == "Firestone") then
 			-- Idem ||Idem
@@ -3282,6 +3279,24 @@ dist = dist * radiusMultiplier
 	
 	local fm = Necrosis.Warlock_Buttons.main.f
 	local indexScale = - 36
+
+	-- Same condition for the count and the display || Même condition pour compter et pour afficher
+	local function IsOnSphere(index, v)
+		local sp = NecrosisConfig.StonePosition[index]
+		return (Necrosis.IsSpellKnown(v.high_of) 	-- in spell book
+			or v.menu                           	-- or on menu of spells
+			or v.item)                           	-- or item to use
+			and (sp and sp > 0) 					-- and requested
+	end
+
+	-- The buttons must not go around the sphere more than once || Les boutons ne doivent pas dépasser un tour
+	local shown = 0
+	for index, v in ipairs(Necrosis.Warlock_Lists.on_sphere) do
+		if IsOnSphere(index, v) then shown = shown + 1 end
+	end
+	if shown > 0 then
+		buttonAngleSpacing = math.min(buttonAngleSpacing, 360 / shown)
+	end
 	
 	for index=1, #Necrosis.Warlock_Lists.on_sphere, 1 do
 		local v = Necrosis.Warlock_Lists.on_sphere[index]
@@ -3294,15 +3309,8 @@ dist = dist * radiusMultiplier
 			)
 		end
 		local f = _G[fr]
-		local sp = NecrosisConfig.StonePosition[index]
 
-		--if (GetSpellInfo(GetSpellInfo(v.high_of))
-		
-		if (Necrosis.IsSpellKnown(v.high_of) 	-- in spell book
-			or v.menu                           	-- or on menu of spells
-			or v.item)                           	-- or item to use
-			and (sp and sp > 0) 					-- and requested
-		then
+		if IsOnSphere(index, v) then
 		
 			if not f then
 				f = Necrosis:CreateSphereButtons(Necrosis.Warlock_Buttons[v.f_ptr])
