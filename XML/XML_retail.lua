@@ -43,7 +43,8 @@ function Necrosis:CreateTimerAnchor()
 
 			f:Show()
 			f:ClearAllPoints()
-			f:SetPoint("LEFT", ft, "CENTER", 50, 0)
+			-- Same side as the saved setting || Même côté que le réglage enregistré
+			f:SetPoint(NecrosisConfig.SpellTimerJust or "LEFT", ft, "CENTER", (NecrosisConfig.SpellTimerPos or 1) * 20, 0)
 		
 			f:SetScript("OnLoad", function(self)
 			self:RegisterForDrag("LeftButton")
@@ -55,14 +56,22 @@ function Necrosis:CreateTimerAnchor()
 		-- Create the text timer || Création de la liste des Timers Textes
 		local FontString = _G["NecrosisListSpells"]
 		if not FontString then
-			FontString = ft:CreateFontString(
+			-- Own frame: hiding the timer button must not hide the texts
+			-- Cadre dédié : masquer le bouton des timers ne doit pas masquer les textes
+			local holder = CreateFrame("Frame", "NecrosisListSpellsFrame", UIParent)
+			holder:SetSize(1, 1)
+			holder:SetPoint("CENTER", ft, "CENTER")
+			holder:SetScale(ft:GetScale())
+			FontString = holder:CreateFontString(
 				"NecrosisListSpells", nil, "GameFontNormalSmall"
 			)
 		end
 
 		-- Define the attributes || Définition de ses attributs
-		FontString:SetJustifyH("LEFT")
-		FontString:SetPoint("LEFT", ft, "LEFT", 23, 0)
+		local just = NecrosisConfig.SpellTimerJust or "LEFT"
+		FontString:ClearAllPoints()
+		FontString:SetJustifyH(just)
+		FontString:SetPoint("TOP"..just, ft, "CENTER", (NecrosisConfig.SpellTimerPos or 1) * 23, 5)
 		FontString:SetTextColor(1, 1, 1)
 	end
 end

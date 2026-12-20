@@ -311,9 +311,6 @@ Notes:
 	-- Create Soulwell in 12.0.1 Midnight (was Ritual of Souls in older versions)
 	[29893]	= {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "Ritual_of_Souls", Length = 600, Buff = true, }, -- Create Soulwell (12.0.1 name) || Rituel des âmes
 
-	-- Fel Domination in 12.0.1 (Domination gangrenée)
-	[333889] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "domination", Length = 15, Cooldown = 900, }, -- Domination gangrenée (12.0.1)
-
 	-- Dark Pact (Sombre pacte) - 20 sec buff, 60 sec cooldown
 	[108416] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "dark_pact", Length = 20, Cooldown = 60, Buff = false, }, -- Sombre pacte
 
@@ -447,7 +444,7 @@ Notes:
 	
 	-- Fel Domination does NOT exist in 12.0.1 (replaced by Domination gangrenée which is usage "dark_pact")
 	-- A1/A3 audit : Fel Domination existe sur Forever (18708 verifie en jeu)
-	[18708] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "fel_domination_legacy", Length = 15, Cooldown = 900,}, -- Fel Domination || Domination corrompue (Legacy)
+	[18708] = {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "domination", Length = 15, Cooldown = 900,}, -- Fel Domination || Domination corrompue
 	-- fin
 	
 	[6353]	= {UsageRank = 1, SpellRank = 1, Timer = true, Usage = "soul_fire", Cooldown = 60,}, -- Soul Fire || Feu de l'âme 
@@ -633,7 +630,7 @@ Necrosis.SpellIDMap = {
 	enslave = 1098,		-- Enslave Demon
 	healthstone = 6201,		-- Create Healthstone (Retail 12.0)
 	soulstone = 20707,	-- Create Soulstone (Retail 12.0)
-	domination = 333889,	-- Domination Gangrenée (Retail 12.0)
+	domination = 18708,	-- Fel Domination || Domination corrompue
 	agony = 980,		-- Curse of Agony
 	weakness = 702,		-- Curse of Weakness
 	tongues = 1108,		-- Curse of Tongues
@@ -926,6 +923,7 @@ Necrosis.Warlock_Lists = {
 		[7] = {f_ptr = "ward", high_of = "ward", },
 		[8] = {f_ptr = "banish", high_of = "banish", },
 		[9] = {f_ptr = "enslave", high_of = "enslave", },
+		[10] = {f_ptr = "link", high_of = "link", }, -- Soul Link || Lien spirituel
 	},
 -- 			15, 3, 4, 5, 6, 8, 30, 35, 44, 59
 	["pets"] = { -- 2 types: summon pet and (buff or temporary) pet

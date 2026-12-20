@@ -229,7 +229,9 @@ function Necrosis:SetSummonQueueConfig()
 		showBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 150, -45)
 		showBtn:SetText(L["SUMMON_QUEUE_SHOW"] or "Show Queue")
 		showBtn:SetScript("OnClick", function()
-			if not SummonQueue.Window then
+			if InCombatLockdown() then
+				return
+			elseif not SummonQueue.Window then
 				SummonQueue:CreateQueueWindow()
 				SummonQueue.Window:Show()
 			elseif SummonQueue.Window:IsVisible() then

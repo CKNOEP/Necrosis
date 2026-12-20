@@ -70,6 +70,7 @@ function SummonQueue:Init()
 	self:RegisterEvent("CHAT_MSG_RAID_LEADER")
 	self:RegisterEvent("CHAT_MSG_YELL")
 	self:RegisterEvent("CHAT_MSG_WHISPER")
+	self:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 	-- Set up event handler
 	self:SetScript("OnEvent", function(frame, event, ...)
@@ -89,6 +90,18 @@ end
 ----------------------------------------------
 
 function SummonQueue:OnEvent(event, ...)
+	-- Leaving combat: apply what was postponed || Sortie de combat : appliquer ce qui a été différé
+	if event == "PLAYER_REGEN_ENABLED" then
+		if self.PendingShow and self.Window then
+			self.Window:Show()
+		end
+		if self.PendingRefresh then
+			self:UpdateQueueDisplay()
+		end
+		self.PendingShow, self.PendingRefresh = nil, nil
+		return
+	end
+
 	if not self.Enabled then
 		return
 	end
@@ -178,7 +191,11 @@ function SummonQueue:AddToQueue(player)
 			self:CreateQueueWindow()
 		end
 		if self.Window and not self.Window:IsVisible() then
-			self.Window:Show()
+			if InCombatLockdown() then
+				self.PendingShow = true
+			else
+				self.Window:Show()
+			end
 		end
 
 		-- Update display
@@ -272,7 +289,13 @@ function SummonQueue:CreateQueueWindow()
 	frame:SetMovable(true)
 	frame:EnableMouse(true)
 	frame:RegisterForDrag("LeftButton")
-	frame:SetScript("OnDragStart", frame.StartMoving)
+	-- The window holds secure buttons: it can't be moved or closed in combat
+	-- La fenêtre contient des boutons sécurisés : ni déplacement ni fermeture en combat
+	frame:SetScript("OnDragStart", function(self)
+		if not InCombatLockdown() then
+			self:StartMoving()
+		end
+	end)
 	frame:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
 		-- Save position
@@ -308,6 +331,7 @@ function SummonQueue:CreateQueueWindow()
 	local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 	closeBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -4)
 	closeBtn:SetScript("OnClick", function()
+		if InCombatLockdown() then return end
 		frame:Hide()
 	end)
 
@@ -341,6 +365,12 @@ end
 
 function SummonQueue:UpdateQueueDisplay()
 	if not self.Window then return end
+
+	-- Secure buttons can't be created or hidden in combat || Impossible de créer ou masquer les boutons sécurisés en combat
+	if InCombatLockdown() then
+		self.PendingRefresh = true
+		return
+	end
 
 	local scrollArea = self.Window.scrollArea
 
@@ -436,6 +466,8 @@ end
 ----------------------------------------------
 
 function SummonQueue:IsInSummonRange(unit)
+	-- CheckInteractDistance is protected in combat || CheckInteractDistance est protégée en combat
+	if InCombatLockdown() then return false end
 	return UnitExists(unit) and CheckInteractDistance(unit, 4)
 end
 

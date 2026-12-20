@@ -609,13 +609,12 @@ function Necrosis.Timer_Click(self)
 			index = index + 1
 		end
 	else -- Timer graphique
-		if Necrosis.SetupBuffTimers then
-			pcall(function()
-				SetupBuffTimers()
-			end)
-		end
 		if _G["NecrosisListSpells"] then
 			_G["NecrosisListSpells"]:SetText("")
 		end
+	end
+
+	if Necrosis.RefreshTimerDisplay then
+		Necrosis:RefreshTimerDisplay()
 	end
 end

@@ -314,13 +314,7 @@ function Necrosis:SetPetSpellAttribute(button)
 						
 			-- Clic droit : invocation rapide (Domination si connue), sinon invocation simple.
 			-- Fix A3 : le clic droit et le sacrifice ne dependent plus de Domination.
-			local domUsage = nil
-			if Necrosis.IsSpellKnown("domination") then
-				domUsage = "domination"
-			elseif Necrosis.IsSpellKnown("fel_domination_legacy") then
-				domUsage = "fel_domination_legacy"
-			end
-			local domName = domUsage and Necrosis.GetSpellCastName(domUsage)
+			local domName = Necrosis.IsSpellKnown("domination") and Necrosis.GetSpellCastName("domination")
 			if domName and spellName then
 				f:SetAttribute("type2", "macro")
 				f:SetAttribute("macrotext2",

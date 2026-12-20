@@ -1240,6 +1240,45 @@ local function StartInit(fm)
 	Local.InWorld = true
 end
 
+-- Redraws the running timers after a change of timer mode: bars are hidden in the other modes, and timers
+-- started there never had one
+-- Redessine les timers en cours après un changement de mode : les barres sont masquées dans les autres modes,
+-- et les timers lancés dans ces modes n'en ont jamais eu
+function Necrosis:RefreshTimerDisplay()
+	local timers = Local.TimerManagement
+
+	-- Start from a clean state || On repart d'un affichage vide
+	local i = 1
+	while _G["NecrosisTimerFrame"..i] do
+		_G["NecrosisTimerFrame"..i]:Hide()
+		i = i + 1
+	end
+	for index = 1, #timers.TimerTable do
+		timers.TimerTable[index] = false
+	end
+	for index in pairs(timers.SpellGroup) do
+		if _G["NecrosisSpellTimer"..index] then _G["NecrosisSpellTimer"..index]:Hide() end
+	end
+	if _G["NecrosisListSpells"] then NecrosisListSpells:SetText("") end
+
+	if NecrosisConfig.TimerType ~= 1 then
+		return -- text timers are redrawn by OnUpdate || les timers texte sont redessinés par OnUpdate
+	end
+
+	for index, timer in ipairs(timers.SpellTimer) do
+		timers.TimerTable[index] = true
+		timer.Gtimer = index
+		local spell = Necrosis.GetSpell(timer.Usage)
+		local texture = C_Spell.GetSpellTexture(spell and spell.ID or timer.Name)
+		local label, bar = Necrosis:AddFrame("NecrosisTimerFrame"..index, texture)
+		if label and bar then
+			label:SetText(timer.Name)
+			bar:SetMinMaxValues(timer.TimeMax - timer.Time, timer.TimeMax - timer.Time + timer.MaxBar)
+		end
+	end
+	NecrosisUpdateTimer(timers.SpellTimer, timers.SpellGroup)
+end
+
 -- Function started when updating the interface (main) - every 0.1 seconds || Fonction lancée à la mise à jour de l'interface (main) -- Toutes les 0,1 secondes environ
 function Necrosis:OnUpdate(something, elapsed)
 	

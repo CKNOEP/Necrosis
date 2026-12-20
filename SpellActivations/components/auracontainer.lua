@@ -339,8 +339,12 @@ SAO.AuraContainerItem = {
 
     setCountdown = function(self, countdownSettings, geometryScale)
         for _, auraButton in ipairs(self.auraButtons) do
-            self:setButtonCountdown(auraButton, countdownSettings, geometryScale)
+            -- The game may forbid the button to addon code || Le jeu peut interdire le bouton au code d'un addon
+            if not pcall(self.setButtonCountdown, self, auraButton, countdownSettings, geometryScale) then
+                return false
+            end
         end
+        return true
     end,
 
     setButtonGeometry = function(self, auraButton, globalGeometry, position, countdownSettings)
@@ -395,8 +399,12 @@ SAO.AuraContainerItem = {
 
     setGeometry = function(self, globalGeometry, countdownSettings)
         for index, auraButton in ipairs(self.auraButtons) do
-            self:setButtonGeometry(auraButton, globalGeometry, self.positions[index], countdownSettings)
+            -- The game may forbid the button to addon code || Le jeu peut interdire le bouton au code d'un addon
+            if not pcall(self.setButtonGeometry, self, auraButton, globalGeometry, self.positions[index], countdownSettings) then
+                return false
+            end
         end
+        return true
     end,
 
     -- 'Enabled' means wanted by the player
@@ -598,11 +606,13 @@ SAO.AuraContainer = {
             return
         end
 
-        for _, item in pairs(self.items) do
-            item:setCountdown(countdownSettings, self.globalGeometry.scale)
-        end
-
         self.countdownSettings = countdownSettings
+
+        for _, item in pairs(self.items) do
+            if not item:setCountdown(countdownSettings, self.globalGeometry.scale) then
+                self:retryOutOfCombat()
+            end
+        end
     end,
 
     updateGeometry = function(self, globalGeometry)
@@ -610,10 +620,28 @@ SAO.AuraContainer = {
             return
         end
 
-        for _, item in pairs(self.items) do
-            item:setGeometry(globalGeometry, self.countdownSettings)
-        end
-
         self.globalGeometry = globalGeometry
+
+        for _, item in pairs(self.items) do
+            if not item:setGeometry(globalGeometry, self.countdownSettings) then
+                self:retryOutOfCombat()
+            end
+        end
+    end,
+
+    -- One retry with the latest settings, when leaving combat
+    -- Une seule nouvelle tentative avec les derniers réglages, à la sortie du combat
+    retryOutOfCombat = function(self)
+        if self.retryPending then
+            return
+        end
+        self.retryPending = true
+        SAO:AddPendingOperation("ooc", function()
+            self.retryPending = nil
+            for _, item in pairs(self.items) do
+                item:setGeometry(self.globalGeometry, self.countdownSettings)
+                item:setCountdown(self.countdownSettings, self.globalGeometry.scale)
+            end
+        end)
     end,
 }

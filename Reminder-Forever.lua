@@ -234,8 +234,8 @@ end
 
 checks.sacrifice = function(auras, limit)
 	if not Known("sacrifice") then return end
-	-- A demon kept with Soul Link: no sacrifice wanted || Démon gardé avec le Lien spirituel : pas de sacrifice
-	if UnitExists("pet") and Known("link") then return end
+	-- Forever: the sacrifice buff stays with another demon out, so it is checked apart from Soul Link
+	-- Forever : le buff reste avec un autre démon, il se vérifie indépendamment du Lien spirituel
 	local left = TimeLeft(auras, AURA_SPELLS.sacrifice)
 	if not Missing(left, limit) then return end
 	local result = {icon = SpellIcon(18788), left = left, hint = "REM_SUMMON_FIRST"}
