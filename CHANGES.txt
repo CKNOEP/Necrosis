@@ -2,6 +2,36 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.12.2 (2026-12-20)
+================================================================================
+SPELL TIMERS (Forever)
+----------------------
+- Textual timers now show even when the timer button is hidden, and stay
+  visible with timers on the left
+- Switching back to graphical timers now redraws the running timers
+
+MENUS (Forever)
+---------------
+- Soul Link was missing from the Buffs menu
+- Fel Domination was greyed out or hidden in the Demons menu although learned
+
+SUMMON QUEUE
+------------
+- Fixed the "ADDON_ACTION_BLOCKED" error in combat; the queue window is now
+  updated when you leave combat (it can't be moved or closed during combat)
+
+OTHER
+-----
+- Fixed a Lua error from the spell alerts that could stop part of their
+  settings from being applied
+- The Demonic Sacrifice reminder no longer disappears when another demon is
+  out with Soul Link
+
+THANKS
+------
+- Rhythm [RXP] and urgarth for reporting these bugs
+
+
 VERSION 8.12.1 (2026-12-19)
 ================================================================================
 SOULSTONE AND HEALTHSTONE (Forever)
