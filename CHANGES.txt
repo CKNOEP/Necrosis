@@ -2,6 +2,23 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.12.3 (2026-12-21)
+================================================================================
+SPELL TIMERS (Forever)
+----------------------
+- The timer of a buff now disappears with the buff, e.g. the Demonic Sacrifice
+  buff lost when you summon a new demon
+- Unchecking a spell in the options now removes its running timer at once
+- New "Demonic Sacrifice" option to show or hide the timers of the sacrifice
+  and of its buffs
+- Removed the empty checkboxes for spells that don't exist on Forever
+
+MESSAGES
+--------
+- Spell messages are no longer sent to chat while the game blocks addon
+  messages, which caused an "ADDON_ACTION_BLOCKED" error
+
+
 VERSION 8.12.2 (2026-12-20)
 ================================================================================
 SPELL TIMERS (Forever)
