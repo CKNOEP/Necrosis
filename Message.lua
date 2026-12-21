@@ -27,6 +27,11 @@ function Necrosis:Msg(msg, type)
 
 		-- dispatch the message to the appropriate chat channel depending on the message type
 		if (type == "WORLD") then
+			-- The client blocks addon chat during encounters and other restricted content (ADDON_ACTION_BLOCKED)
+			-- Le client bloque le chat des addons pendant les rencontres et autres contenus restreints
+			if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then
+				return
+			end
 			-- Instance groups first: RAID and PARTY do not reach them (PR #29)
 			if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
 				SendChatMessage(msg, "INSTANCE_CHAT")

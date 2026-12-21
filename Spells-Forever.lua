@@ -1092,6 +1092,13 @@ _G["DEFAULT_CHAT_FRAME"]:AddMessage("Necrosis:GetMainSpellList"
 	return main_spell
 end
 
+-- The "sacrifice" option also covers the buffs Demonic Sacrifice gives, one per demon
+-- L'option "sacrifice" couvre aussi les buffs du Sacrifice démoniaque, un par démon
+function Necrosis.TimerUsageMatches(spellUsage, listUsage)
+	if spellUsage == listUsage then return true end
+	return listUsage == "sacrifice" and spellUsage ~= nil and spellUsage:find("^sacrifice_demonic_") ~= nil
+end
+
 --[[
 This updates a spell timer value AND the user config.
 --]]
@@ -1099,10 +1106,14 @@ function Necrosis.UpdateSpellTimer(index, show)
 	NecrosisConfig.Timers[index].show = show
 
 	for i, v in pairs(Necrosis.Warlock_Spells) do
-		if Necrosis.Warlock_Spells[i].Usage == NecrosisConfig.Timers[index].usage then
+		if Necrosis.TimerUsageMatches(Necrosis.Warlock_Spells[i].Usage, NecrosisConfig.Timers[index].usage) then
 			local t = Necrosis.Warlock_Spells[i].Timer
 			Necrosis.Warlock_Spells[i].Timer = show
 			end
+	end
+
+	if not show and Necrosis.RemoveTimersByUsage then
+		Necrosis:RemoveTimersByUsage(NecrosisConfig.Timers[index].usage)
 	end
 end
 
@@ -1112,7 +1123,7 @@ This updates the spell timer value based on the user selection list from options
 function Necrosis.UpdateSpellTimers(list)
 	for j = 1, #list, 1 do 
 		for i, v in pairs(Necrosis.Warlock_Spells) do
-			if Necrosis.Warlock_Spells[i].Usage == list[j].usage then
+			if Necrosis.TimerUsageMatches(Necrosis.Warlock_Spells[i].Usage, list[j].usage) then
 				local t = Necrosis.Warlock_Spells[i].Timer
 				Necrosis.Warlock_Spells[i].Timer = list[j].show
 			end

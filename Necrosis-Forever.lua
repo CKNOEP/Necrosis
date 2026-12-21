@@ -234,6 +234,9 @@ Local.DefaultConfig = {
 
 		-- INFERNAL (removed Sacrifice)
 		[27] = {usage = "inferno", show = false},         -- Inferno (5s summon)
+
+		-- New entries go last: the saved config is indexed by position
+		[28] = {usage = "sacrifice", show = true},        -- Demonic Sacrifice and the 30 min buffs it gives
 	},
 }
 
@@ -1111,6 +1114,21 @@ local function RunSpellsChanged()
 	SetupSpells("SPELLS_CHANGED")
 end
 
+-- A buff timer (Demonic Sacrifice lost on a new summon...) leaves with its buff. Compared with the auras
+-- themselves, not with the previous snapshot: the loss may be the very first aura change after a /reload.
+-- Le timer d'un buff part avec lui : on compare aux auras présentes, pas au relevé précédent.
+local function RemoveFadedBuffTimers(current)
+	local timers = Local.TimerManagement
+	local player = UnitGUID("player")
+	for index = #timers.SpellTimer, 1, -1 do
+		local timer = timers.SpellTimer[index]
+		local spell = timer and Necrosis.GetSpell(timer.Usage)
+		if spell and spell.Buff and timer.TargetGUID == player and not current[timer.Name] then
+			Local.TimerManagement = Necrosis:RetraitTimerParIndex(index, timers, "buff faded")
+		end
+	end
+end
+
 -- Self aura changes without the combat log (issue #46): compare the player's auras with the previous snapshot and
 -- feed SelfEffect() with what appeared ("BUFF") and what faded ("DEBUFF"), as the combat log branch used to do.
 -- The first scan only memorizes the auras (no proc replayed at login); a refused read keeps the old snapshot.
@@ -1120,22 +1138,31 @@ local auraScanPending = false
 local function ScanPlayerAuras()
 	auraScanPending = false
 	local current = {}
+	local unreadable = false
 	for i = 1, 40 do
 		local aura, restricted = NecrosisCompat.GetPlayerAuraByIndex(i)
 		if restricted then return end -- unreadable right now (combat restriction): try again on the next event
 		if not aura then break end
 		local name = aura.name
-		if name and not IsSecret(name) then current[name] = true end
+		if IsSecret(name) then
+			unreadable = true -- it could be the buff of a running timer: remove nothing this time
+		elseif name then
+			current[name] = true
+		end
 	end
 	local previous = playerAuraSnapshot
 	playerAuraSnapshot = current
-	if not previous then return end
+	if not previous then
+		if not unreadable then RemoveFadedBuffTimers(current) end
+		return
+	end
 	for name in pairs(current) do
 		if not previous[name] then SelfEffect("BUFF", name) end
 	end
 	for name in pairs(previous) do
 		if not current[name] then SelfEffect("DEBUFF", name) end
 	end
+	if not unreadable then RemoveFadedBuffTimers(current) end
 end
 
 --[[ SetupBuffTimers
@@ -1238,6 +1265,18 @@ local function StartInit(fm)
 	--[[ Once the localized strings are known, build the buttons.
 	--]]
 	Local.InWorld = true
+end
+
+-- Removes the running timers of a spell that was just unchecked in the options
+-- Retire les timers en cours d'un sort qui vient d'être décoché dans les options
+function Necrosis:RemoveTimersByUsage(usage)
+	local timers = Local.TimerManagement
+	for index = #timers.SpellTimer, 1, -1 do
+		if Necrosis.TimerUsageMatches(timers.SpellTimer[index].Usage, usage) then
+			Local.TimerManagement = Necrosis:RetraitTimerParIndex(index, timers, "timer unchecked")
+		end
+	end
+	Necrosis:RefreshTimerDisplay()
 end
 
 -- Redraws the running timers after a change of timer mode: bars are hidden in the other modes, and timers

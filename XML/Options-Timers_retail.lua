@@ -474,11 +474,22 @@ function Necrosis:UpdateTimerCheckboxes()
 	local leftX = 40
 	local rightX = 220
 
+	-- A spell the client has no name for does not exist here: no checkbox, and no hole in the columns
+	-- Un sort sans nom sur ce client n'y existe pas : pas de case, et pas de trou dans les colonnes
+	local function TimerLabel(i)
+		local name = Necrosis.GetSpellName(NecrosisConfig.Timers[i].usage)
+		if name and name ~= "" and name ~= "Unknown" then return name end
+	end
+	local slot = 0
+
 	-- Create Page 2 checkboxes (items 1-20)
 	for i = 1, math.min(20, #NecrosisConfig.Timers), 1 do
 		if not NecrosisConfig.Timers[i] or not NecrosisConfig.Timers[i].usage then
 			break
 		end
+		local label = TimerLabel(i)
+		if label then
+		slot = slot + 1
 		local frame = CreateFrame("CheckButton", "NecrosisTimerShow"..i, _G["NecrosisTimersConfig2"], "UICheckButtonTemplate")
 		frame:EnableMouse(true)
 		frame:SetWidth(24)
@@ -486,10 +497,10 @@ function Necrosis:UpdateTimerCheckboxes()
 		frame:Show()
 		frame:ClearAllPoints()
 
-		if i <= 10 then
-			frame:SetPoint("LEFT", _G["NecrosisTimersConfig2"], "BOTTOMLEFT", leftX, initY - (25 * i))
+		if slot <= 10 then
+			frame:SetPoint("LEFT", _G["NecrosisTimersConfig2"], "BOTTOMLEFT", leftX, initY - (25 * slot))
 		else
-			frame:SetPoint("LEFT", _G["NecrosisTimersConfig2"], "BOTTOMLEFT", rightX, initY - (25 * (i-10)))
+			frame:SetPoint("LEFT", _G["NecrosisTimersConfig2"], "BOTTOMLEFT", rightX, initY - (25 * (slot-10)))
 		end
 
 		frame:SetScript("OnClick", function(self)
@@ -506,15 +517,19 @@ function Necrosis:UpdateTimerCheckboxes()
 		frame:SetFontString(FontString)
 
 		frame:SetChecked(NecrosisConfig.Timers[i].show or false)
-		local spellName = Necrosis.GetSpellName(NecrosisConfig.Timers[i].usage) or "Unknown"
-		frame:SetText(spellName)
+		frame:SetText(label)
+		end
 	end
 
 	-- Create Page 3 checkboxes (items 21-40)
+	slot = 0
 	for i = 21, #NecrosisConfig.Timers, 1 do
 		if not NecrosisConfig.Timers[i] or not NecrosisConfig.Timers[i].usage then
 			break
 		end
+		local label = TimerLabel(i)
+		if label then
+		slot = slot + 1
 		local frame = CreateFrame("CheckButton", "NecrosisTimerShow"..i, _G["NecrosisTimersConfig3"], "UICheckButtonTemplate")
 		frame:EnableMouse(true)
 		frame:SetWidth(24)
@@ -522,7 +537,7 @@ function Necrosis:UpdateTimerCheckboxes()
 		frame:Show()
 		frame:ClearAllPoints()
 
-		local pageIndex = i - 20
+		local pageIndex = slot
 		if pageIndex <= 10 then
 			frame:SetPoint("LEFT", _G["NecrosisTimersConfig3"], "BOTTOMLEFT", leftX, initY - (25 * pageIndex))
 		else
@@ -543,7 +558,8 @@ function Necrosis:UpdateTimerCheckboxes()
 		frame:SetFontString(FontString)
 
 		frame:SetChecked(NecrosisConfig.Timers[i].show or false)
-		frame:SetText(Necrosis.GetSpellName(NecrosisConfig.Timers[i].usage) or "Unknown")
+		frame:SetText(label)
+		end
 	end
 
 	-- Pages visibility is managed by navigation buttons and SetTimersConfig()

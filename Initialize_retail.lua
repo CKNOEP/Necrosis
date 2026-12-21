@@ -899,6 +899,16 @@ function Necrosis:Initialize(Config)
 		end
 	end
 
+	-- Append the timer options added since the config was saved
+	-- Ajoute les options de timers apparues depuis l'enregistrement de la configuration
+	local saved = {}
+	for _, timerData in ipairs(NecrosisConfig.Timers) do saved[timerData.usage] = true end
+	for _, timerData in ipairs(Config.Timers or {}) do
+		if not saved[timerData.usage] then
+			table.insert(NecrosisConfig.Timers, {usage = timerData.usage, show = timerData.show})
+		end
+	end
+
 	-- Initialize FramePosition with defaults if empty
 	if not NecrosisConfig.FramePosition or next(NecrosisConfig.FramePosition) == nil then
 		NecrosisConfig.FramePosition = Necrosis.Config.FramePosition
