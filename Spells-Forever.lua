@@ -783,6 +783,10 @@ Necrosis.Warlock_Buttons = {
 					high = "Interface\\AddOns\\Necrosis\\UI\\Sayyad-01",
 					}, --
 					
+	inccubus 	= {f = "NecrosisPetMenu11", tip = "Inccubus", anchor = "ANCHOR_RIGHT", pet = true,
+					norm = "Interface\\AddOns\\Necrosis\\UI\\Inccubus-01",
+					high = "Interface\\AddOns\\Necrosis\\UI\\Inccubus-02",
+					}, --
 	felhunter 	= {f = "NecrosisPetMenu05", tip = "Felhunter", anchor = "ANCHOR_RIGHT", pet = true,
 					norm = "Interface\\AddOns\\Necrosis\\UI\\Felhunter-01",
 					high = "Interface\\AddOns\\Necrosis\\UI\\Felhunter-02",

@@ -626,7 +626,7 @@ function Necrosis:SetMenusConfig()
 			-- If spell not known: uncheck and disable the checkbox
 			if not spellKnown then
 				frame:SetChecked(false)
-				NecrosisConfig.PetShow[i] = false
+				NecrosisConfig.PetShow[i] = nil -- forgotten until the spell is learned
 				frame:Disable()
 				frame.text:SetTextColor(0.5, 0.5, 0.5)
 			else

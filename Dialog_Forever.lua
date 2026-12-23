@@ -21,6 +21,18 @@ Necrosis.Translation.DemonName = {
 	[5] = L["FELGUARD"],
 	[6] = L["INFERNAL"],
 	[7] = L["DOOMGUARD"],
+	[8] = L["INCUBUS"],
+}
+-- Keys of Warlock_Spell_Use (lowercase), not display names; the retail builder overwrites them when it runs again
+Necrosis.NameDemon = {
+	[1] = "imp",
+	[2] = "voidwalker",
+	[3] = "succubus",
+	[4] = "felhunter",
+	[5] = "felguard",
+	[6] = "inferno",
+	[7] = "doomguard",
+	[8] = "inccubus",
 }
 end
 BuildDemonNames()
@@ -32,17 +44,6 @@ Necrosis.BuildLocalizedTexts = function()
 	BuildDemonNames()
 end
 
--- Keys of Warlock_Spell_Use (lowercase), not display names
-Necrosis.NameDemon = {
-	[1] = "imp",
-	[2] = "voidwalker",
-	[3] = "succubus",
-	[4] = "felhunter",
-	[5] = "felguard",
-	[6] = "inferno",
-	[7] = "doomguard",
-}
-
 Necrosis.Warlock_Lists.pets = {
 	[1] = {f_ptr = "imp", high_of = "imp", s_type = "summon", },
 	[2] = {f_ptr = "voidwalker", high_of = "voidwalker", },
@@ -51,7 +52,8 @@ Necrosis.Warlock_Lists.pets = {
 	[5] = {f_ptr = "felguard", high_of = "felguard", },
 	[6] = {f_ptr = "inferno", high_of = "inferno", s_type = "summon", },
 	[7] = {f_ptr = "doomguard", high_of = "doomguard", },
+	[8] = {f_ptr = "inccubus", high_of = "inccubus", },
 	-- Utility spells (not in menu options)
-	[8] = {f_ptr = "rit_of_doom", high_of = "rit_of_doom", },
-	[9] = {f_ptr = "domination", high_of = "domination", },
+	[9] = {f_ptr = "rit_of_doom", high_of = "rit_of_doom", },
+	[10] = {f_ptr = "domination", high_of = "domination", },
 }

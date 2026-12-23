@@ -1029,18 +1029,28 @@ local function SetupSpells(reason)
 		Necrosis:StoneAttribute(Local.Summon.SteedAvailable)
 	end
 
+	-- One-time reset: until the menus honoured PetShow / CurseShow, a "false" was written for every spell
+	-- not detected yet and meant nothing. Now that it hides the button, start from "all shown".
+	-- Réinitialisation unique : ces "false" automatiques ne reflétaient aucun choix du joueur.
+	if not NecrosisConfig.MenuShowFilterV1 then
+		NecrosisConfig.MenuShowFilterV1 = true
+		NecrosisConfig.PetShow = {}
+		NecrosisConfig.CurseShow = {}
+	end
+	NecrosisConfig.PetShow = NecrosisConfig.PetShow or {}
+	NecrosisConfig.CurseShow = NecrosisConfig.CurseShow or {}
+
 	-- Update demon configuration for newly learned spells (auto-enable them)
 	for i = 1, #Necrosis.Warlock_Lists.pets do
-		local spellKey = Necrosis.NameDemon[i]
-		local spellID = Necrosis.Warlock_Spell_Use[spellKey]
-		local spellKnown = spellID and Necrosis.Warlock_Spells[spellID] and Necrosis.Warlock_Spells[spellID].InSpellBook
+		-- same test as the menu itself || même test que le menu
+		local spellKnown = Necrosis.IsSpellKnown(Necrosis.Warlock_Lists.pets[i].high_of)
 
 		if spellKnown and NecrosisConfig.PetShow[i] == nil then
 			-- Auto-enable newly learned demons
 			NecrosisConfig.PetShow[i] = true
 		elseif not spellKnown then
-			-- Disable learned demons that are no longer known
-			NecrosisConfig.PetShow[i] = false
+			-- Forget the choice of a demon not known: it is switched on again when learned
+			NecrosisConfig.PetShow[i] = nil
 		end
 	end
 
@@ -3668,7 +3678,9 @@ function Necrosis:CreateMenu()
 				)
 			end
 			menuVariable = Necrosis:CreateMenuItem(v)
-			if menuVariable and (spellKnown or not NecrosisConfig.HideUnlearned) then
+			-- A learned demon the player switched off in the Menus options stays out of the menu || Démon décoché dans les options : absent du menu
+			local hiddenByUser = spellKnown and NecrosisConfig.PetShow and NecrosisConfig.PetShow[index] == false
+			if menuVariable and not hiddenByUser and (spellKnown or not NecrosisConfig.HideUnlearned) then
 				if not spellKnown then
 					-- Griser et désactiver pour sort non appris
 					menuVariable:SetAttribute("type1", nil)
@@ -3817,7 +3829,8 @@ function Necrosis:CreateMenu()
 			local spellKnown = Necrosis.IsSpellKnown(v.high_of) -- in spell book
 
 			menuVariable = Necrosis:CreateMenuItem(v)
-			if menuVariable and (spellKnown or not NecrosisConfig.HideUnlearned) then
+			local hiddenByUser = spellKnown and NecrosisConfig.CurseShow and NecrosisConfig.CurseShow[index] == false
+			if menuVariable and not hiddenByUser and (spellKnown or not NecrosisConfig.HideUnlearned) then
 				if not spellKnown then
 					-- Griser et désactiver pour sort non appris
 					menuVariable:SetAttribute("type1", nil)
@@ -3898,6 +3911,7 @@ function Necrosis:UpdateMenuSaturation()
 			local btn = Local.Menu.Buff[i]
 			if btn then
 				local spellList = Necrosis.Warlock_Lists.buffs[i]
+				if btn.high_of then spellList = {high_of = btn.high_of} end
 				if spellList then
 					local spellKnown = Necrosis.IsSpellKnown(spellList.high_of)
 					if not spellKnown then
@@ -3928,6 +3942,7 @@ function Necrosis:UpdateMenuSaturation()
 			local btn = Local.Menu.Pet[i]
 			if btn then
 				local spellList = Necrosis.Warlock_Lists.pets[i]
+				if btn.high_of then spellList = {high_of = btn.high_of} end
 				if spellList then
 					local spellKnown = Necrosis.IsSpellKnown(spellList.high_of)
 					if not spellKnown then
@@ -3958,6 +3973,7 @@ function Necrosis:UpdateMenuSaturation()
 			local btn = Local.Menu.Curse[i]
 			if btn then
 				local spellList = Necrosis.Warlock_Lists.curses[i]
+				if btn.high_of then spellList = {high_of = btn.high_of} end
 				if spellList then
 					local spellKnown = Necrosis.IsSpellKnown(spellList.high_of)
 					if not spellKnown then
