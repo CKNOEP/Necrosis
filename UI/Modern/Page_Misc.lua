@@ -4,6 +4,9 @@
 	Page « Divers » : mêmes clés et mêmes effets de bord que la page classique.
 ]]
 
+-- SAO is the private table shared by the files of this addon (second load argument), not a global variable
+local _, SAO = ...
+
 local Modern = Necrosis.Modern
 Modern.Build = Modern.Build or {}
 
@@ -128,7 +131,10 @@ Modern.Build.misc = function(page)
 	page:Action(T("MODERN_OVERLAY_LABEL", "On-screen proc effects"), T("OPEN_OPTIONS_OVERLAY", "Open Spell Overlay Options"),
 		function()
 			local panel = SAO and SAO.OptionsPanel
-			if not (panel and panel.category) then return end
+			if not (panel and panel.category) then
+				UIErrorsFrame:AddMessage("Spell overlay options are not available", 1, 0.1, 0.1)
+				return
+			end
 			-- The game refuses to open its settings window from an addon during combat
 			if InCombatLockdown() then
 				UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, 0.1, 0.1)
