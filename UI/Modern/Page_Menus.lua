@@ -183,7 +183,7 @@ Modern.Build.menus = function(page)
 			NecrosisConfig.PetShow[i] = true
 		end
 		page:Check(name, nil, {
-			get = function() return NecrosisConfig.PetShow[i] end,
+			get = function() return NecrosisConfig.PetShow[i] ~= false end,
 			set = function(on)
 				if not known then return end
 				NecrosisConfig.PetShow[i] = on and true or false
@@ -200,7 +200,7 @@ Modern.Build.menus = function(page)
 		local name = Necrosis.GetSpellName and Necrosis.GetSpellName(label)
 		if name and name ~= "" and name ~= "Unknown" then label = name end
 		page:Check(label, nil, {
-			get = function() return NecrosisConfig.CurseShow[i] end,
+			get = function() return NecrosisConfig.CurseShow[i] ~= false end,
 			set = function(on)
 				NecrosisConfig.CurseShow[i] = on and true or false
 				Rebuild()

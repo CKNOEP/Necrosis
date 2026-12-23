@@ -1029,6 +1029,17 @@ local function SetupSpells(reason)
 		Necrosis:StoneAttribute(Local.Summon.SteedAvailable)
 	end
 
+	-- One-time reset: until the menus honoured PetShow / CurseShow, a "false" was written for every spell
+	-- not detected yet and meant nothing. Now that it hides the button, start from "all shown".
+	-- Réinitialisation unique : ces "false" automatiques ne reflétaient aucun choix du joueur.
+	if not NecrosisConfig.MenuShowFilterV1 then
+		NecrosisConfig.MenuShowFilterV1 = true
+		NecrosisConfig.PetShow = {}
+		NecrosisConfig.CurseShow = {}
+	end
+	NecrosisConfig.PetShow = NecrosisConfig.PetShow or {}
+	NecrosisConfig.CurseShow = NecrosisConfig.CurseShow or {}
+
 	-- Update demon configuration for newly learned spells (auto-enable them)
 	for i = 1, #Necrosis.Warlock_Lists.pets do
 		local spellKey = Necrosis.NameDemon[i]
