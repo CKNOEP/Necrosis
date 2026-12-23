@@ -31,7 +31,7 @@
 		<Layers>
 			<Layer level="ARTWORK">
 				<Texture parentKey="texture" setAllPoints="true"/>
-				<MaskTexture parentKey="mask" file="Interface/Addons/SpellActivationOverlay/textures/mask" hWrapMode="CLAMP" vWrapMode="CLAMP">
+				<MaskTexture parentKey="mask" file="Interface/AddOns/Necrosis/SpellActivations/textures/mask" hWrapMode="CLAMP" vWrapMode="CLAMP">
 					<!-- Mask for shrinking effect -->
 					<Size x="256" y="256"/><!-- Must match, or be quivalent to, overlay size -->
 					<Anchors>
@@ -64,7 +64,7 @@
 						</AnimationGroup>
 					</Animations>
 				</MaskTexture>
-				<MaskTexture parentKey="combat" file="Interface/Addons/SpellActivationOverlay/textures/maskzero" hWrapMode="CLAMP" vWrapMode="CLAMP">
+				<MaskTexture parentKey="combat" file="Interface/AddOns/Necrosis/SpellActivations/textures/maskzero" hWrapMode="CLAMP" vWrapMode="CLAMP">
 					<!-- Mask for out-of-combat fade-out, used by infinite overlays registered as 'combat-only' auras -->
 					<!-- This mask is *not* used for non-combat-only auras, because such auras are intended to be visible out of combat -->
 					<Size x="256" y="256"/><!-- Must match, or be quivalent to, overlay size -->
@@ -138,7 +138,7 @@
 										</AnimationGroup>
 									</Animations>
 								</Texture>
-								<MaskTexture parentKey="durationMask" file="Interface/Addons/SpellActivationOverlay/textures/mask" hWrapMode="CLAMP" vWrapMode="CLAMP"/>
+								<MaskTexture parentKey="durationMask" file="Interface/AddOns/Necrosis/SpellActivations/textures/mask" hWrapMode="CLAMP" vWrapMode="CLAMP"/>
 								<FontString parentKey="durationText" font="NumberFontNormal" setAllPoints="true" justifyH="CENTER" justifyV="MIDDLE"/>
 							</Layer>
 						</Layers>
