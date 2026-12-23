@@ -21,6 +21,7 @@ Necrosis.Translation.DemonName = {
 	[5] = L["FELGUARD"],
 	[6] = L["INFERNAL"],
 	[7] = L["DOOMGUARD"],
+	[8] = L["INCUBUS"],
 }
 end
 BuildDemonNames()
@@ -41,6 +42,7 @@ Necrosis.NameDemon = {
 	[5] = "felguard",
 	[6] = "inferno",
 	[7] = "doomguard",
+	[8] = "inccubus",
 }
 
 Necrosis.Warlock_Lists.pets = {
@@ -51,7 +53,8 @@ Necrosis.Warlock_Lists.pets = {
 	[5] = {f_ptr = "felguard", high_of = "felguard", },
 	[6] = {f_ptr = "inferno", high_of = "inferno", s_type = "summon", },
 	[7] = {f_ptr = "doomguard", high_of = "doomguard", },
+	[8] = {f_ptr = "inccubus", high_of = "inccubus", },
 	-- Utility spells (not in menu options)
-	[8] = {f_ptr = "rit_of_doom", high_of = "rit_of_doom", },
-	[9] = {f_ptr = "domination", high_of = "domination", },
+	[9] = {f_ptr = "rit_of_doom", high_of = "rit_of_doom", },
+	[10] = {f_ptr = "domination", high_of = "domination", },
 }

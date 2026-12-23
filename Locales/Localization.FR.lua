@@ -74,6 +74,7 @@ L["VOIDWALKER_LABEL"] = "|c00FFFFFF".."Marcheur \195\169th\195\169r\195\169".."|
 L["VOIDWALKER"] = "Marcheur \195\169th\195\169r\195\169"
 L["SUCCUBUS_LABEL"] = "|c00FFFFFF".."Succube".."|r"
 L["SUCCUBUS"] = "Succube"
+L["INCUBUS"] = "Incube"
 L["INCCUBUS_LABEL"] = "|c00FFFFFF".."Incube".."|r"
 L["INCCUBUS"] = "Incube"
 L["SAYAAD_LABEL"] = "|c00FFFFFF".."Sayaad".."|r"

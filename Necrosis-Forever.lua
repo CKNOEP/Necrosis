@@ -3912,6 +3912,7 @@ function Necrosis:UpdateMenuSaturation()
 			local btn = Local.Menu.Buff[i]
 			if btn then
 				local spellList = Necrosis.Warlock_Lists.buffs[i]
+				if btn.high_of then spellList = {high_of = btn.high_of} end
 				if spellList then
 					local spellKnown = Necrosis.IsSpellKnown(spellList.high_of)
 					if not spellKnown then
@@ -3942,6 +3943,7 @@ function Necrosis:UpdateMenuSaturation()
 			local btn = Local.Menu.Pet[i]
 			if btn then
 				local spellList = Necrosis.Warlock_Lists.pets[i]
+				if btn.high_of then spellList = {high_of = btn.high_of} end
 				if spellList then
 					local spellKnown = Necrosis.IsSpellKnown(spellList.high_of)
 					if not spellKnown then
@@ -3972,6 +3974,7 @@ function Necrosis:UpdateMenuSaturation()
 			local btn = Local.Menu.Curse[i]
 			if btn then
 				local spellList = Necrosis.Warlock_Lists.curses[i]
+				if btn.high_of then spellList = {high_of = btn.high_of} end
 				if spellList then
 					local spellKnown = Necrosis.IsSpellKnown(spellList.high_of)
 					if not spellKnown then
