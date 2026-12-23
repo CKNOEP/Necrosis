@@ -2,6 +2,20 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.12.4 (2026-12-23)
+================================================================================
+MENUS (Forever)
+---------------
+- The demon and curse checkboxes of the Menus options now really hide the
+  button from the menu (they had no effect before)
+- New Incubus button in the Demons menu, with its checkbox in the options
+- The Succubus was greyed out in the options when the game language was forced
+  to English
+- Demons that are not learned yet are shown again automatically once learned
+- The choices of the demon and curse checkboxes are reset once, as the old
+  values were written automatically and meant nothing
+
+
 VERSION 8.12.3 (2026-12-21)
 ================================================================================
 SPELL TIMERS (Forever)
