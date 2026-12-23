@@ -178,7 +178,7 @@ Modern.Build.menus = function(page)
 		local spellID = Necrosis.Warlock_Spell_Use[Necrosis.NameDemon[i]]
 		local known = spellID and Necrosis.Warlock_Spells[spellID] and Necrosis.Warlock_Spells[spellID].InSpellBook
 		if not known then
-			NecrosisConfig.PetShow[i] = false
+			NecrosisConfig.PetShow[i] = nil -- forgotten until the spell is learned
 		elseif NecrosisConfig.PetShow[i] == nil then
 			NecrosisConfig.PetShow[i] = true
 		end

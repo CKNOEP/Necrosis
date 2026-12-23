@@ -1039,8 +1039,8 @@ local function SetupSpells(reason)
 			-- Auto-enable newly learned demons
 			NecrosisConfig.PetShow[i] = true
 		elseif not spellKnown then
-			-- Disable learned demons that are no longer known
-			NecrosisConfig.PetShow[i] = false
+			-- Forget the choice of a demon not known: it is switched on again when learned
+			NecrosisConfig.PetShow[i] = nil
 		end
 	end
 
@@ -3668,7 +3668,9 @@ function Necrosis:CreateMenu()
 				)
 			end
 			menuVariable = Necrosis:CreateMenuItem(v)
-			if menuVariable and (spellKnown or not NecrosisConfig.HideUnlearned) then
+			-- A learned demon the player switched off in the Menus options stays out of the menu || Démon décoché dans les options : absent du menu
+			local hiddenByUser = spellKnown and NecrosisConfig.PetShow and NecrosisConfig.PetShow[index] == false
+			if menuVariable and not hiddenByUser and (spellKnown or not NecrosisConfig.HideUnlearned) then
 				if not spellKnown then
 					-- Griser et désactiver pour sort non appris
 					menuVariable:SetAttribute("type1", nil)
@@ -3817,7 +3819,8 @@ function Necrosis:CreateMenu()
 			local spellKnown = Necrosis.IsSpellKnown(v.high_of) -- in spell book
 
 			menuVariable = Necrosis:CreateMenuItem(v)
-			if menuVariable and (spellKnown or not NecrosisConfig.HideUnlearned) then
+			local hiddenByUser = spellKnown and NecrosisConfig.CurseShow and NecrosisConfig.CurseShow[index] == false
+			if menuVariable and not hiddenByUser and (spellKnown or not NecrosisConfig.HideUnlearned) then
 				if not spellKnown then
 					-- Griser et désactiver pour sort non appris
 					menuVariable:SetAttribute("type1", nil)
