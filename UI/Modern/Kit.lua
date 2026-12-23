@@ -272,6 +272,7 @@ end
 local activePopup
 local function closePopup()
 	if activePopup then
+		if activePopup.catcher then activePopup.catcher:Hide() end
 		activePopup:Hide()
 		activePopup = nil
 	end
@@ -313,9 +314,21 @@ function Kit.Dropdown(parent, label, options, get, set, hint)
 		closePopup()
 		local list = options()
 		local visible = math.min(8, #list)
+		-- Invisible full-screen layer under the list: a click anywhere else lands on it and closes the list.
+		-- No mouse-position test is needed, so a click on an entry can't be mistaken for an outside click.
+		-- Plan invisible sous la liste : un clic ailleurs la ferme, un clic sur un élément n'est jamais pris pour un clic extérieur.
+		local catcher = CreateFrame("Button", nil, UIParent)
+		catcher:SetAllPoints(UIParent)
+		catcher:SetFrameStrata("TOOLTIP")
+		catcher:SetFrameLevel(1)
+		catcher:RegisterForClicks("AnyUp")
+		catcher:SetScript("OnClick", closePopup)
+
 		local popup = Kit.Surface(UIParent, "field", "line")
 		popup.owner = self
+		popup.catcher = catcher
 		popup:SetFrameStrata("TOOLTIP")
+		popup:SetFrameLevel(20)
 		popup:SetSize(self:GetWidth(), visible * 30 + 8)
 		popup:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
 		popup:SetClampedToScreen(true)
@@ -348,6 +361,7 @@ function Kit.Dropdown(parent, label, options, get, set, hint)
 			item.mark:SetPoint("RIGHT", -6, 0)
 			paint(item.mark, "SetVertexColor", "accent")
 			hoverBackground(item)
+			item:RegisterForClicks("LeftButtonUp")
 			item:SetScript("OnClick", function(it)
 				set(it.value)
 				closePopup()
@@ -358,11 +372,6 @@ function Kit.Dropdown(parent, label, options, get, set, hint)
 		popup:SetScript("OnMouseWheel", function(_, delta)
 			offset = math.max(0, math.min(#list - visible, offset - delta))
 			refresh()
-		end)
-		-- A click anywhere else closes the list || Un clic ailleurs ferme la liste
-		popup:RegisterEvent("GLOBAL_MOUSE_DOWN")
-		popup:SetScript("OnEvent", function(p)
-			if not (p:IsMouseOver() or (p.owner and p.owner:IsMouseOver())) then closePopup() end
 		end)
 		refresh()
 		popup:Show()
