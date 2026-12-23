@@ -23,17 +23,7 @@ Necrosis.Translation.DemonName = {
 	[7] = L["DOOMGUARD"],
 	[8] = L["INCUBUS"],
 }
-end
-BuildDemonNames()
-
--- Chain with the texts of Dialog_retail.lua (forced English)
-local buildRetailTexts = Necrosis.BuildLocalizedTexts
-Necrosis.BuildLocalizedTexts = function()
-	buildRetailTexts()
-	BuildDemonNames()
-end
-
--- Keys of Warlock_Spell_Use (lowercase), not display names
+-- Keys of Warlock_Spell_Use (lowercase), not display names; the retail builder overwrites them when it runs again
 Necrosis.NameDemon = {
 	[1] = "imp",
 	[2] = "voidwalker",
@@ -44,6 +34,15 @@ Necrosis.NameDemon = {
 	[7] = "doomguard",
 	[8] = "inccubus",
 }
+end
+BuildDemonNames()
+
+-- Chain with the texts of Dialog_retail.lua (forced English)
+local buildRetailTexts = Necrosis.BuildLocalizedTexts
+Necrosis.BuildLocalizedTexts = function()
+	buildRetailTexts()
+	BuildDemonNames()
+end
 
 Necrosis.Warlock_Lists.pets = {
 	[1] = {f_ptr = "imp", high_of = "imp", s_type = "summon", },

@@ -1042,9 +1042,8 @@ local function SetupSpells(reason)
 
 	-- Update demon configuration for newly learned spells (auto-enable them)
 	for i = 1, #Necrosis.Warlock_Lists.pets do
-		local spellKey = Necrosis.NameDemon[i]
-		local spellID = Necrosis.Warlock_Spell_Use[spellKey]
-		local spellKnown = spellID and Necrosis.Warlock_Spells[spellID] and Necrosis.Warlock_Spells[spellID].InSpellBook
+		-- same test as the menu itself || même test que le menu
+		local spellKnown = Necrosis.IsSpellKnown(Necrosis.Warlock_Lists.pets[i].high_of)
 
 		if spellKnown and NecrosisConfig.PetShow[i] == nil then
 			-- Auto-enable newly learned demons

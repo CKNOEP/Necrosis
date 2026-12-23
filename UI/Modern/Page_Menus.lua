@@ -175,8 +175,9 @@ Modern.Build.menus = function(page)
 	-- Which demons appear in the menu; a demon whose spell is not known can't be shown || Démons affichés dans le menu
 	NecrosisConfig.PetShow = NecrosisConfig.PetShow or {}
 	for i, name in ipairs(Necrosis.Translation.DemonName) do
-		local spellID = Necrosis.Warlock_Spell_Use[Necrosis.NameDemon[i]]
-		local known = spellID and Necrosis.Warlock_Spells[spellID] and Necrosis.Warlock_Spells[spellID].InSpellBook
+		-- same test as the menu itself (Warlock_Lists.pets), not the display names
+		local entry = Necrosis.Warlock_Lists.pets[i]
+		local known = entry and Necrosis.IsSpellKnown(entry.high_of)
 		if not known then
 			NecrosisConfig.PetShow[i] = nil -- forgotten until the spell is learned
 		elseif NecrosisConfig.PetShow[i] == nil then
