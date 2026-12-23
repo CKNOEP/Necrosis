@@ -93,6 +93,18 @@ XML\Options-Misc-Forever.lua
 XML\Options-Overlay.lua
 
 XML\Panel-Forever.lua
+UI\Modern\Kit.lua
+UI\Modern\Window.lua
+UI\Modern\Page_Messages.lua
+UI\Modern\Page_Misc.lua
+UI\Modern\Page_Sphere.lua
+UI\Modern\Page_Buttons.lua
+UI\Modern\Page_Menus.lua
+UI\Modern\Page_Timers.lua
+UI\Modern\Page_Queue.lua
+UI\Modern\Page_Reminder.lua
+UI\Modern\Page_Interface.lua
+UI\Modern\Pages.lua
 XML\AboutPanel.lua
 Necrosis-Forever.lua
 XML\XML_retail.lua

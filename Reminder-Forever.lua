@@ -71,6 +71,9 @@ local function Config()
 	return c
 end
 
+-- Shared with the modern options window (UI/Modern/Page_Reminder.lua) || Partagé avec la fenêtre d'options moderne
+Necrosis.ReminderData = {list = REMINDERS, weapons = WEAPONS, config = Config, text = Text}
+
 local function IsSecret(v)
 	return issecretvalue ~= nil and issecretvalue(v)
 end
