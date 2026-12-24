@@ -262,15 +262,19 @@ function Necrosis:ShowGrimoireList()
 		local scroll = CreateFrame("ScrollFrame", nil, fr, "UIPanelScrollFrameTemplate")
 		scroll:SetPoint("TOPLEFT", 22, -70)
 		scroll:SetPoint("BOTTOMRIGHT", -40, 18)
-		local text = scroll:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		local content = CreateFrame("Frame", nil, scroll) -- a scroll child must be a frame, not a font string
+		content:SetSize(320, 1)
+		scroll:SetScrollChild(content)
+		local text = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		text:SetPoint("TOPLEFT")
 		text:SetWidth(320)
 		text:SetJustifyH("LEFT")
 		text:SetJustifyV("TOP")
-		scroll:SetScrollChild(text)
 		fr.text = text
+		fr.content = content
 		fr:SetScript("OnShow", function(self)
 			self.text:SetText(BuildText())
-			self.text:SetHeight(self.text:GetStringHeight() + 10)
+			self.content:SetHeight(self.text:GetStringHeight() + 10)
 		end)
 		tinsert(UISpecialFrames, "NecrosisGrimoireFrame") -- Escape closes it
 		listFrame = fr
