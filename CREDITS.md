@@ -15,7 +15,7 @@ Necrosis has been written, ported and maintained by successive authors for more 
 | Years | Authors |
 |-------|---------|
 | 2005 – 2007 | Lomig, Liadora and Nyx (Kael'Thas and Elune – EU/French) |
-| 2008 – 2010 | Lomig & ArPharazon (Nagrand – US/Oceanic) |
+| 2008 – 2010 | Lomig & ArPharazon (Tarcalion) (Nagrand – US/Oceanic) |
 | 2019 | Classic update by Doppie |
 | 2019 – 2021 | Classic update (rewritten) by urnati (Americas) |
 | 2020 | TBC rewrite by kricklen |
