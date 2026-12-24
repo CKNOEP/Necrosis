@@ -2,6 +2,16 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.12.5 (2026-12-24)
+================================================================================
+SURPRISE (Forever)
+------------------
+- Christmas surprise: the sphere puts on a Santa costume (hat and beard)
+  during December only, it disappears by itself on January 1st
+- The costume fades out when the mouse is over it, so the buttons underneath
+  stay usable, also in combat
+
+
 VERSION 8.12.4 (2026-12-23)
 ================================================================================
 MENUS (Forever)
