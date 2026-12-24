@@ -112,6 +112,7 @@ ThreatMeter.lua
 Reminder-Forever.lua
 Presence-Forever.lua
 Noel-Forever.lua
+Grimoire-Forever.lua
 
 SpellActivations\SpellActivations.xml
 
