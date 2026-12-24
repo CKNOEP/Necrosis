@@ -111,6 +111,7 @@ XML\XML_retail.lua
 ThreatMeter.lua
 Reminder-Forever.lua
 Presence-Forever.lua
+Noel-Forever.lua
 
 SpellActivations\SpellActivations.xml
 
