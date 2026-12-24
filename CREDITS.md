@@ -25,6 +25,14 @@ German version by Geschan, Spanish version by DosS (Zul'jin), Russian version by
 
 ---
 
+## 💻 Code Contributions (GitHub)
+
+Thanks to everyone who contributed code to the project on GitHub (github.com/CKNOEP/Necrosis):
+
+CHUGGO, haugom, mjohnst, Moke96, balder89, dadec666, simshi
+
+---
+
 ## 🔀 Related Projects
 
 **Necrosis Reforged** (by Crazudemzy) is an independent project that comes from the same original

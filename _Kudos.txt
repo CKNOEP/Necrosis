@@ -33,6 +33,8 @@ This first Necrosis version is based on the original code-base reworked for 1.13
 (c) 2019 –  Classic update by urnati (Americas)
 (c) 2021 – ---- lancestre / lädygaga (EU-France)
 
+Code contributions on GitHub: CHUGGO, haugom, mjohnst, Moke96, balder89, dadec666, simshi
+
 Related independent project from the same original code base: Necrosis Reforged by Crazudemzy
 
 --]]
