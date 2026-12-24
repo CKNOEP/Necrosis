@@ -129,7 +129,8 @@ Built with passion for the Warlock class community.
 • 2005-2007 Lomig, Liadora & Nyx (Kael'Thas / Elune, EU-FR)
 • 2008-2010 Lomig & ArPharazon (Nagrand, US/Oceanic)
 • 2019 Classic update by Doppie
-• 2019-now urnati (Americas)
+• 2019-2021 Classic update (rewritten) by urnati (Americas)
+• 2020 TBC rewrite by kricklen
 • 2021-now lancestre / lädygaga (EU-France)
 
 |c00FFD700Translations & skins:|r Eliah (FR skins/voices), Geschan (DE), DosS (ES), Komsomolka (RU)

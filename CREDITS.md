@@ -17,7 +17,8 @@ Necrosis has been written, ported and maintained by successive authors for more 
 | 2005 – 2007 | Lomig, Liadora and Nyx (Kael'Thas and Elune – EU/French) |
 | 2008 – 2010 | Lomig & ArPharazon (Nagrand – US/Oceanic) |
 | 2019 | Classic update by Doppie |
-| 2019 – present | urnati (Americas) |
+| 2019 – 2021 | Classic update (rewritten) by urnati (Americas) |
+| 2020 | TBC rewrite by kricklen |
 | 2021 – present | lancestre / lädygaga (EU-France) — this version, *Necrosis Forever* |
 
 French skins and voices: Eliah (Ner'zhul).
