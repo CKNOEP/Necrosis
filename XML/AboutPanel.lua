@@ -137,6 +137,8 @@ Built with passion for the Warlock class community.
 
 |c00FFD700Code contributions (GitHub):|r CHUGGO, haugom, mjohnst, Moke96, balder89, dadec666, simshi
 
+|c00FFD700Grimoire tracker:|r inspired by Grimoire Keeper (Entropy), based on GrimoireKeeper by Artur Morozov (MIT)
+
 |c00FFD700Related project:|r Necrosis Reforged by Crazudemzy, an independent project from the same original code base.
 
 |c00FFD700Special Thanks:|r

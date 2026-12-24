@@ -36,6 +36,8 @@ This first Necrosis version is based on the original code-base reworked for 1.13
 
 Code contributions on GitHub: CHUGGO, haugom, mjohnst, Moke96, balder89, dadec666, simshi
 
+Grimoire tracker inspired by Grimoire Keeper (Entropy), based on GrimoireKeeper by Artur Morozov (Artur91425, MIT)
+
 Related independent project from the same original code base: Necrosis Reforged by Crazudemzy
 
 --]]

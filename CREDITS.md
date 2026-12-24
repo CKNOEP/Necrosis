@@ -32,6 +32,10 @@ Thanks to everyone who contributed code to the project on GitHub (github.com/CKN
 
 CHUGGO, haugom, mjohnst, Moke96, balder89, dadec666, simshi
 
+### Grimoire tracker
+
+The grimoire marking at the demon trainer is inspired by **Grimoire Keeper** by Entropy (Warlock Click Tools), itself based on **GrimoireKeeper** by Artur Morozov (Artur91425, MIT license). It is a new implementation written for Necrosis; only the spell-to-grimoire ID table is shared.
+
 ---
 
 ## 🔀 Related Projects
