@@ -2,6 +2,22 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.12.7 (2026-12-24)
+================================================================================
+GRIMOIRES (Forever)
+-------------------
+- New: at the demon trainer, the grimoires your demons already know are marked
+  with a green check and a greyed icon. Known grimoires are remembered per
+  character, even when another demon is out
+- Inspired by Grimoire Keeper (Entropy), based on GrimoireKeeper by Artur Morozov
+
+CREDITS
+-------
+- Credits updated: urnati 2019-2021, kricklen (TBC rewrite 2020), ArPharazon
+  also known as Tarcalion, and the GitHub code contributors
+- The MIT license of GrimoireKeeper is added in THIRD_PARTY_LICENSES.txt
+
+
 VERSION 8.12.6 (2026-12-24)
 ================================================================================
 CREDITS
