@@ -125,13 +125,16 @@ Built with passion for the Warlock class community.
         creditsText:SetJustifyV("TOP")
 
         local credits = L["ABOUT_CREDITS"] or [[
-|c00FFD700Original Author:|r Lomig, lädygaga (Sulfuron EUR)
+|c00FFD700History (20+ years):|r
+• 2005-2007 Lomig, Liadora & Nyx (Kael'Thas / Elune, EU-FR)
+• 2008-2010 Lomig & ArPharazon (Nagrand, US/Oceanic)
+• 2019 Classic update by Doppie
+• 2019-now urnati (Americas)
+• 2021-now lancestre / lädygaga (EU-France)
 
-|c00FFD700Contributors (20+ years):|r
-• Tarcalion - Core development
-• Community Warlocks - Feedback & Testing
-• Translators - Localization support
-• Bug Reporters - Quality assurance
+|c00FFD700Translations & skins:|r Eliah (FR skins/voices), Geschan (DE), DosS (ES), Komsomolka (RU)
+
+|c00FFD700Related project:|r Necrosis Reforged by Crazudemzy, an independent project from the same original code base.
 
 |c00FFD700Special Thanks:|r
 • WoW API Documentation

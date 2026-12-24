@@ -30,6 +30,9 @@ This first Necrosis version is based on the original code-base reworked for 1.13
 (c) 2005 – 2007 Lomig, Liadora et Nyx (Kael’Thas et Elune – EU/French)
 (c) 2008 – 2010 Lomig & ArPharazon (Nagrand – US/Oceanic)
 (c) 2019 – 2019 Classic update by Doppie
-(c) 2019 –  Classic update by urnati
+(c) 2019 –  Classic update by urnati (Americas)
+(c) 2021 – ---- lancestre / lädygaga (EU-France)
+
+Related independent project from the same original code base: Necrosis Reforged by Crazudemzy
 
 --]]

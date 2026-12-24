@@ -8,15 +8,28 @@
 
 ---
 
-## 👨‍💻 Original Authors
+## 👨‍💻 History & Authors
 
-### Founding Team (2004-Present)
+Necrosis has been written, ported and maintained by successive authors for more than 20 years:
 
-- **Lomig** - Original creator, core architecture
-- **lädygaga** - Co-creator, UI design
-- **Tarcalion** - Core development, feature implementation
+| Years | Authors |
+|-------|---------|
+| 2005 – 2007 | Lomig, Liadora and Nyx (Kael'Thas and Elune – EU/French) |
+| 2008 – 2010 | Lomig & ArPharazon (Nagrand – US/Oceanic) |
+| 2019 | Classic update by Doppie |
+| 2019 – present | urnati (Americas) |
+| 2021 – present | lancestre / lädygaga (EU-France) — this version, *Necrosis Forever* |
 
-**Server:** Sulfuron EUR
+French skins and voices: Eliah (Ner'zhul).
+German version by Geschan, Spanish version by DosS (Zul'jin), Russian version by Komsomolka.
+
+---
+
+## 🔀 Related Projects
+
+**Necrosis Reforged** (by Crazudemzy) is an independent project that comes from the same original
+Necrosis code base, like this one. Both versions are developed separately, at their own pace.
+We thank its author for the kind exchange and wish him all the best.
 
 ---
 
@@ -179,7 +192,7 @@ The spirit of the World of Warcraft community drives our development. We build a
 
 | Year | Milestone |
 |------|-----------|
-| 2004 | Necrosis Created |
+| 2004-2005 | Necrosis created by Lomig |
 | 2005-2010 | TBC & Wrath Era Development |
 | 2011-2019 | Cataclysm through BfA Support |
 | 2020-2026 | Modern WoW Support, Community Engagement |
