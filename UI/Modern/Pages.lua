@@ -18,12 +18,14 @@ local list = {
 	{ "messages", "user-round",          1 },
 	{ "queue",    "gem",                 7 },
 	{ "reminder", "house",               8 },
-	{ "misc",     "volume-2",            6 },
+	{ "sounds",   "volume-2",            nil },
+	{ "misc",     "sliders",             6 },
 }
 
 for _, entry in ipairs(list) do
 	Modern.RegisterPage({ id = entry[1], icon = entry[2], classic = entry[3], volatile = entry.volatile,
-		build = Build[entry[1]] })
+		build = Build[entry[1]],
+		title = entry[1] == "sounds" and function() return T("MODERN_SOUNDS", "Sounds") end or nil })
 end
 
 Modern.RegisterPage({ id = "look", icon = "check", title = function() return T("MODERN_LOOK", "Appearance") end,

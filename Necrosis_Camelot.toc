@@ -103,6 +103,7 @@ UI\Modern\Page_Menus.lua
 UI\Modern\Page_Timers.lua
 UI\Modern\Page_Queue.lua
 UI\Modern\Page_Reminder.lua
+UI\Modern\Page_Sounds.lua
 UI\Modern\Page_Interface.lua
 UI\Modern\Pages.lua
 XML\AboutPanel.lua
@@ -113,6 +114,7 @@ Reminder-Forever.lua
 Presence-Forever.lua
 Noel-Forever.lua
 Grimoire-Forever.lua
+Sounds-Forever.lua
 
 SpellActivations\SpellActivations.xml
 
