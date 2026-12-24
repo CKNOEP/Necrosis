@@ -127,7 +127,7 @@ Built with passion for the Warlock class community.
         local credits = L["ABOUT_CREDITS"] or [[
 |c00FFD700History (20+ years):|r
 • 2005-2007 Lomig, Liadora & Nyx (Kael'Thas / Elune, EU-FR)
-• 2008-2010 Lomig & ArPharazon (Nagrand, US/Oceanic)
+• 2008-2010 Lomig & ArPharazon (Tarcalion) (Nagrand, US/Oceanic)
 • 2019 Classic update by Doppie
 • 2019-2021 Classic update (rewritten) by urnati (Americas)
 • 2020 TBC rewrite by kricklen
