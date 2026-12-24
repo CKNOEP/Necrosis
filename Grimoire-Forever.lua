@@ -173,3 +173,111 @@ f:SetScript("OnEvent", function(_, event, unit)
 		C_Timer.After(1, ScanPet) -- the pet book is not ready right at the event
 	end
 end)
+
+------------------------------------------------------------------------------------------------------
+-- Grimoire list window: /necgrimoire, or the button of the Misc options (classic and modern windows).
+-- Per demon, every grimoire rank: green = known, grey = not known yet. A demon is only recorded once it
+-- has been summoned (its pet book is read), so summon each one once.
+------------------------------------------------------------------------------------------------------
+local FR = GetLocale() == "frFR"
+local S = {
+	title   = FR and "Grimoires connus" or "Known grimoires",
+	button  = FR and "Grimoires connus" or "Known grimoires",
+	hint    = FR and "|cff33ff33Vert|r : connu   |cff808080Gris|r : pas encore\nInvoquez chaque démon une fois pour l'enregistrer."
+	              or "|cff33ff33Green|r: known   |cff808080Grey|r: not yet\nSummon each demon once to record it.",
+	rank    = FR and "R" or "R",
+	total   = FR and "Total" or "Total",
+}
+-- Demons -> the spell families (SPELL_RANKS indexes) they teach, and the summon spell used for the name/icon
+local DEMONS = {
+	{ summon = 688, fallback = "Imp",        families = { 1, 2, 3, 4 } },
+	{ summon = 697, fallback = "Voidwalker", families = { 5, 6, 7, 8 } },
+	{ summon = 712, fallback = "Succubus / Incubus", families = { 9, 10, 11, 12 } },
+	{ summon = 691, fallback = "Felhunter",  families = { 13, 14, 15, 16 } },
+}
+
+local function SpellName(id)
+	if C_Spell and C_Spell.GetSpellName then local n = C_Spell.GetSpellName(id); if n then return n end end
+	if GetSpellInfo then local n = GetSpellInfo(id); if n then return n end end
+end
+
+local function BuildText()
+	local known = Known()
+	local lines, grandKnown, grandTotal = {}, 0, 0
+	for _, demon in ipairs(DEMONS) do
+		local dKnown, dTotal, body = 0, 0, {}
+		for _, fam in ipairs(demon.families) do
+			local ranks, parts = SPELL_RANKS[fam], {}
+			for r, spellId in ipairs(ranks) do
+				local itemId = SPELL_TO_ITEM[spellId]
+				if itemId then
+					dTotal = dTotal + 1
+					if known[itemId] then
+						dKnown = dKnown + 1
+						parts[#parts + 1] = "|cff33ff33" .. S.rank .. r .. "|r"
+					else
+						parts[#parts + 1] = "|cff808080" .. S.rank .. r .. "|r"
+					end
+				end
+			end
+			if #parts > 0 then
+				body[#body + 1] = "   " .. (SpellName(ranks[#ranks]) or ("#" .. ranks[1])) .. "   " .. table.concat(parts, " ")
+			end
+		end
+		grandKnown, grandTotal = grandKnown + dKnown, grandTotal + dTotal
+		local name = SpellName(demon.summon) or demon.fallback
+		lines[#lines + 1] = "|cffffd100" .. name .. "|r  (" .. dKnown .. "/" .. dTotal .. ")"
+		for _, l in ipairs(body) do lines[#lines + 1] = l end
+		lines[#lines + 1] = ""
+	end
+	lines[#lines + 1] = "|cffffd100" .. S.total .. "|r  " .. grandKnown .. "/" .. grandTotal
+	return table.concat(lines, "\n")
+end
+
+local listFrame
+function Necrosis:ShowGrimoireList()
+	if not listFrame then
+		local fr = CreateFrame("Frame", "NecrosisGrimoireFrame", UIParent, "BackdropTemplate")
+		fr:SetSize(400, 520)
+		fr:SetPoint("CENTER")
+		fr:SetFrameStrata("DIALOG")
+		fr:SetMovable(true)
+		fr:EnableMouse(true)
+		fr:RegisterForDrag("LeftButton")
+		fr:SetScript("OnDragStart", fr.StartMoving)
+		fr:SetScript("OnDragStop", fr.StopMovingOrSizing)
+		fr:SetBackdrop({
+			bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+			edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+			tile = true, tileSize = 32, edgeSize = 32, insets = { left = 8, right = 8, top = 8, bottom = 8 },
+		})
+		local title = fr:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+		title:SetPoint("TOP", 0, -16)
+		title:SetText(S.title)
+		local hint = fr:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		hint:SetPoint("TOP", title, "BOTTOM", 0, -6)
+		hint:SetText(S.hint)
+		local close = CreateFrame("Button", nil, fr, "UIPanelCloseButton")
+		close:SetPoint("TOPRIGHT", -4, -4)
+		local scroll = CreateFrame("ScrollFrame", nil, fr, "UIPanelScrollFrameTemplate")
+		scroll:SetPoint("TOPLEFT", 22, -70)
+		scroll:SetPoint("BOTTOMRIGHT", -40, 18)
+		local text = scroll:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		text:SetWidth(320)
+		text:SetJustifyH("LEFT")
+		text:SetJustifyV("TOP")
+		scroll:SetScrollChild(text)
+		fr.text = text
+		fr:SetScript("OnShow", function(self)
+			self.text:SetText(BuildText())
+			self.text:SetHeight(self.text:GetStringHeight() + 10)
+		end)
+		tinsert(UISpecialFrames, "NecrosisGrimoireFrame") -- Escape closes it
+		listFrame = fr
+	end
+	if listFrame:IsShown() then listFrame:Hide() else listFrame:Show() end
+end
+Necrosis.GrimoireButtonText = S.button
+
+SLASH_NECGRIMOIRE1 = "/necgrimoire"
+SlashCmdList["NECGRIMOIRE"] = function() Necrosis:ShowGrimoireList() end

@@ -130,6 +130,13 @@ function Necrosis:SetMiscConfig()
 			Settings.OpenToCategory(panel.category:GetID())
 		end)
 
+		-- Known grimoires window (also /necgrimoire) || Fenêtre des grimoires connus
+		local grimoireButton = CreateFrame("Button", "NecrosisGrimoireOptionsButton", NecrosisMiscConfig, "UIPanelButtonTemplate")
+		grimoireButton:SetSize(240, 22)
+		grimoireButton:SetPoint("LEFT", NecrosisMiscConfig, "BOTTOMLEFT", 40, 172)
+		grimoireButton:SetText(Necrosis.GrimoireButtonText or "Known grimoires")
+		grimoireButton:SetScript("OnClick", function() if Necrosis.ShowGrimoireList then Necrosis:ShowGrimoireList() end end)
+
 		-- Enable/Disable Threat Meter
 		frame =CreateFrame("CheckButton", "ThreatMeterEnabledCheckButton", NecrosisMiscConfig, "UICheckButtonTemplate")
 		frame:EnableMouse(true)

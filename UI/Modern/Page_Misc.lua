@@ -144,6 +144,14 @@ Modern.Build.misc = function(page)
 			Settings.OpenToCategory(panel.category:GetID())
 		end)
 
+	page:Action(T("MODERN_GRIMOIRE_LABEL", "Demon grimoires"), Necrosis.GrimoireButtonText or "Known grimoires",
+		function()
+			if Necrosis.ShowGrimoireList then
+				if Necrosis.ModernFrame then Necrosis.ModernFrame:Hide() end
+				Necrosis:ShowGrimoireList()
+			end
+		end)
+
 	page:Section(T("MODERN_SECTION_HIDDEN", "Hidden buttons"))
 	page:Check(C["Afficher les boutons caches"], "_hidden", {
 		get = function() return hiddenShown end,
