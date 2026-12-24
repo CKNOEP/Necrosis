@@ -204,7 +204,7 @@ end)
 -- Simple version storage (from TOC file)
 Necrosis.Data = {
 	AppName = "Necrosis",
-	Version = "8.12.5",  -- Update manually when releasing
+	Version = "8.12.6",  -- Update manually when releasing
 	Enabled = false,
 }
 

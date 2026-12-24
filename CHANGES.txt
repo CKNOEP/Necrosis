@@ -2,6 +2,18 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.12.6 (2026-12-24)
+================================================================================
+CREDITS
+-------
+- The credits (CREDITS.md, About panel, _Kudos.txt) now give the full history of
+  the authors since 2005: Lomig, Liadora, Nyx, ArPharazon, Doppie, urnati,
+  lancestre and the translators
+- Necrosis Reforged (Crazudemzy) is mentioned as an independent project from the
+  same original code base
+- The original license (GPL v2 or later) is quoted as written in _Copyright.txt
+
+
 VERSION 8.12.5 (2026-12-24)
 ================================================================================
 SURPRISE (Forever)
