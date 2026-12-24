@@ -142,7 +142,7 @@ Built with passion for the Warlock class community.
 • LibStub Library Developers
 • The global Warlock community
 
-|c00FFD700License:|r GPL v2
+|c00FFD700License:|r GPL v2 or later (original license, see _Copyright.txt)
 |c00FFD700Repository:|r github.com/CKNOEP/Necrosis
 ]]
 

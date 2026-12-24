@@ -149,7 +149,9 @@ We thank its author for the kind exchange and wish him all the best.
 
 ## 📜 License
 
-**Necrosis is licensed under GPL v2**
+**Necrosis is licensed under the GNU GPL, version 2 or (at your option) any later version.**
+
+This is the original license of Necrosis (2005), kept unchanged by every later version, including this one. Copyright notices of the original authors are in [_Copyright.txt](_Copyright.txt).
 
 ```
 This program is free software; you can redistribute it and/or
@@ -162,7 +164,7 @@ but WITHOUT ANY WARRANTY; without even the implied warranty of
 MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 ```
 
-Full license: [GPL v2 LICENSE](LICENSE)
+Full license text: [_GPL_V2.txt](_GPL_V2.txt)
 
 ---
 
