@@ -821,6 +821,17 @@ function Necrosis.UpdateTranceSound()
 	end
 end
 
+-- Proc aura names come from the game language, the addon table can be in another one (forced English):
+-- also compare with the name given by the spell ID || Noms des procs : langue du jeu, pas celle de l'addon
+local PROC_SPELLS = { ShadowTrance = 17941, Backlash = 34936 }
+function Necrosis.IsProc(nom, key)
+	if type(nom) ~= "string" then return false end
+	if nom == Necrosis.Translation.Proc[key] then return true end
+	local id = PROC_SPELLS[key]
+	local name = id and C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
+	return name ~= nil and nom == name
+end
+
 function SelfEffect(action, nom)
 --print (action, nom)
 	if NecrosisConfig.LeftMount then
@@ -871,7 +882,7 @@ function SelfEffect(action, nom)
 		-- If Backlash or MoltenCore, to display the icon and we proc the sound || si Contrecoup, pouf on affiche l'icone et on proc le son
 		-- If By-effect, one-on-one icon and one proc the sound || if By-effect, pouf one posts the icon and one proc the sound
 		
-		elseif nom == Necrosis.Translation.Proc.Backlash  or nom == select(1, GetSpellInfo(47247)) and NecrosisConfig.ShadowTranceAlert then
+		elseif Necrosis.IsProc(nom, "Backlash") or (nom == select(1, GetSpellInfo(47247)) and NecrosisConfig.ShadowTranceAlert) then
 			
 			
 			
@@ -891,7 +902,7 @@ function SelfEffect(action, nom)
 			
 		-- If Twilight, to display the icon and sound || si Crépuscule, pouf on affiche l'icone et on proc le son
 		-- If Twilight / Nightfall, puff one posts the icon and one proc the sound || if Twilight/Nightfall, pouf one posts the icon and one proc the sound
-		elseif nom == Necrosis.Translation.Proc.ShadowTrance and NecrosisConfig.ShadowTranceAlert then
+		elseif Necrosis.IsProc(nom, "ShadowTrance") and NecrosisConfig.ShadowTranceAlert then
 			Necrosis:Msg(Necrosis.ProcText.ShadowTrance, "USER")
 			if not Necrosis.TranceSoundID then Necrosis:PlayAlert("ShadowTrance", Necrosis.Sound.ShadowTrance) end
 			fs:Show()
@@ -924,7 +935,7 @@ function SelfEffect(action, nom)
 			end
 		]]
 		-- Hide the shadowtrance (nightfall) or backlash buttons when the state is ended
-		elseif nom == Necrosis.Translation.Proc.ShadowTrance or nom == select(1, GetSpellInfo(47247)) or nom == Necrosis.Translation.Proc.Backlash then
+		elseif Necrosis.IsProc(nom, "ShadowTrance") or nom == select(1, GetSpellInfo(47247)) or Necrosis.IsProc(nom, "Backlash") then
 			local fs = _G[Necrosis.Warlock_Buttons.trance.f]
 			local fb = _G[Necrosis.Warlock_Buttons.backlash.f]
 			fs:Hide()
@@ -4258,8 +4269,11 @@ local CLIENT_TYPES = {
 }
 function Necrosis.IsTargetType(targetType, key)
 	if Necrosis.SameCreatureType(targetType, Necrosis.Unit and Necrosis.Unit[key]) then return true end
-	local set = CLIENT_TYPES[GetLocale()] or CLIENT_TYPES.enUS
-	return Necrosis.SameCreatureType(targetType, set[key])
+	-- GetLocale() is overridden when English is forced (PreLocales.lua): try every language instead || GetLocale() est surcharge si l'anglais est force : on essaie toutes les langues
+	for _, set in pairs(CLIENT_TYPES) do
+		if Necrosis.SameCreatureType(targetType, set[key]) then return true end
+	end
+	return false
 end
 
 -- /necalert : diagnostic of the Banish/Enslave alert buttons || diagnostic des boutons d'alerte
