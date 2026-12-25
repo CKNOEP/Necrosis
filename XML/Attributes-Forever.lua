@@ -200,13 +200,15 @@ function Necrosis:SetBuffSpellAttribute(button)
 		end
 		if f.high_of == 'banish' then
 			-- Retail 12.0: Banish uses macro with /focus
+			-- Spell name of the game language (was hardcoded "Bannir") || Nom du sort dans la langue du jeu
+			local banishName = Necrosis.GetSpellCastName(f.high_of) or "Banish"
 			f:SetAttribute("helpbutton1", "spell1")
 			f:SetAttribute("type1", "macro")
-			f:SetAttribute("macrotext1", "/focus\n/cast Bannir")
+			f:SetAttribute("macrotext1", "/focus\n/cast "..banishName)
 
 			-- Also set right click to same macro for convenience
 			f:SetAttribute("type2", "macro")
-			f:SetAttribute("macrotext2", "/focus\n/cast Bannir")
+			f:SetAttribute("macrotext2", "/focus\n/cast "..banishName)
 		elseif f.high_of == 'breath' or f.high_of == 'invis' or f.high_of == 'invisible' then
 			-- Retail 12.0: Breath/Invis use macro with conditional targeting
 			-- @target,help = cast on target if friendly, fail otherwise
