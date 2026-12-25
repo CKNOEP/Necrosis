@@ -2,6 +2,16 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.12.8 (2026-12-25)
+================================================================================
+BUG FIXES (Forever)
+-------------------
+- Fixed: the Banish (elemental) and Enslave (demon) buttons no longer appeared when the
+  addon language differs from the game language (for example English forced on a French
+  client). The target creature type is now compared with the client language, ignoring
+  accents and case. The same fix applies to the undead check
+- New: /necalert prints the state of the alert buttons (diagnostic)
+
 VERSION 8.12.7 (2026-12-24)
 ================================================================================
 GRIMOIRES (Forever)
