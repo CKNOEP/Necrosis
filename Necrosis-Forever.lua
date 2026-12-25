@@ -423,7 +423,7 @@ local function ShowAntiFearWarning()
 			Local.Warning.Antifear.Actif = true
 			Necrosis:Msg(Necrosis.ChatMessage.Information.FearProtect, "USER")
 			NecrosisAntiFearButton:SetNormalTexture("Interface\\Addons\\Necrosis\\UI\\AntiFear"..Local.Warning.Antifear.Icon[Actif].."-02")
-			if NecrosisConfig.Sound then PlaySoundFile(Necrosis.Sound.Fear) end
+			Necrosis:PlayAlert("Fear", Necrosis.Sound.Fear)
 --			ShowUIPanel(NecrosisAntiFearButton)
 			NecrosisAntiFearButton:Show()
 			Local.Warning.Antifear.Blink = GetTime() + 0.6
@@ -810,6 +810,7 @@ end
 function Necrosis.UpdateTranceSound()
 	if not (C_UnitAuras and C_UnitAuras.AddAuraSound and Enum.UnitAuraSoundTrigger) then return end
 	local wanted = NecrosisConfig.Sound and NecrosisConfig.ShadowTranceAlert ~= false
+		and not (NecrosisConfig.Sounds and NecrosisConfig.Sounds.alerts and NecrosisConfig.Sounds.alerts.ShadowTrance == false)
 	if wanted and not Necrosis.TranceSoundID then
 		local ok, soundID = pcall(C_UnitAuras.AddAuraSound, Enum.UnitAuraSoundTrigger.Added,
 			{ unitToken = "player", spellID = 17941, soundFileName = Necrosis.Sound.ShadowTrance })
@@ -877,11 +878,11 @@ function SelfEffect(action, nom)
 			if nom == select(1, GetSpellInfo(47247)) then -- Motencore
 				--print (select(1, GetSpellInfo(47247)))
 				Necrosis:Msg(Necrosis.ProcText.MoltenCore, "USER")
-				if NecrosisConfig.Sound then PlaySound(12977) end	
+				Necrosis:PlayAlert("Backlash", 12977)	
 
 			else
 				Necrosis:Msg(Necrosis.ProcText.Backlash, "USER")
-				if NecrosisConfig.Sound then PlaySoundFile(Necrosis.Sound.Backlash) end	
+				Necrosis:PlayAlert("Backlash", Necrosis.Sound.Backlash)	
 			
 			end
 			
@@ -892,7 +893,7 @@ function SelfEffect(action, nom)
 		-- If Twilight / Nightfall, puff one posts the icon and one proc the sound || if Twilight/Nightfall, pouf one posts the icon and one proc the sound
 		elseif nom == Necrosis.Translation.Proc.ShadowTrance and NecrosisConfig.ShadowTranceAlert then
 			Necrosis:Msg(Necrosis.ProcText.ShadowTrance, "USER")
-			if NecrosisConfig.Sound and not Necrosis.TranceSoundID then PlaySoundFile(Necrosis.Sound.ShadowTrance) end
+			if not Necrosis.TranceSoundID then Necrosis:PlayAlert("ShadowTrance", Necrosis.Sound.ShadowTrance) end
 			fs:Show()
 		end
 	else
@@ -966,7 +967,7 @@ function Necrosis:ChangeDemon()
 				Local.TimerManagement = Necrosis:RetraitTimerParNom(
 					Necrosis.GetSpellName("enslave"), -- 10
 					Local.TimerManagement, "enslaved demon lost")
-				if NecrosisConfig.Sound then PlaySoundFile(Necrosis.Sound.EnslaveEnd) end
+				Necrosis:PlayAlert("EnslaveEnd", Necrosis.Sound.EnslaveEnd)
 				Necrosis:Msg(Necrosis.ChatMessage.Information.EnslaveBreak, "USER")
 			end
 		end
@@ -1371,7 +1372,7 @@ function Necrosis:OnUpdate(something, elapsed)
 						-- If the timer was that of Soul Stone, warn the Warlock || Si le timer était celui de la Pierre d'âme, on prévient le Démoniste
 						if Local.TimerManagement.SpellTimer[index].Name == rezSpellName then
 							Necrosis:Msg(Necrosis.ChatMessage.Information.SoulstoneEn, "USER")
-							if NecrosisConfig.Sound then PlaySoundFile(Necrosis.Sound.SoulstoneEnd) end
+							Necrosis:PlayAlert("SoulstoneEnd", Necrosis.Sound.SoulstoneEnd)
 							StoneFade = true
 						elseif Local.TimerManagement.SpellTimer[index].Name == banishSpellName then --Necrosis.Warlock_Spells[Necrosis.Warlock_Spell_Use["banish"]].Name then -- 9
 							Local.TimerManagement.Banish = false

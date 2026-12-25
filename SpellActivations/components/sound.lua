@@ -30,7 +30,7 @@ function SAO.PlaySpellAlertSound(self)
     local willPlay, soundHandle;
 
     if mustUseLocalSound then
-        willPlay, soundHandle = PlaySoundFile(localSound);
+        willPlay, soundHandle = PlaySoundFile(localSound, Necrosis and Necrosis.GetProcChannel and Necrosis:GetProcChannel() or nil); -- Necrosis: output channel chosen in the Sounds page
     else
         -- SOUNDKIT.UI_POWER_AURA_GENERIC was introduced in Cataclysm
         willPlay, soundHandle = PlaySound(gameSound);

@@ -1,0 +1,15 @@
+Necrosis - modern options window (Forever) - credits
+====================================================
+
+The look and the structure of this options window (flat themed widgets, sidebar navigation, switches, own
+dropdown without Blizzard templates) are inspired by the settings window of "Necrosis Reforged" by Crazudemzy
+(https://www.curseforge.com/wow/addons/necrosis-reforged), GPL-2.0-or-later.
+
+Reused files (kept under their own licences):
+- Poppins-Regular.ttf, Poppins-SemiBold.ttf : Poppins Project Authors, SIL Open Font License 1.1 (POPPINS-OFL.txt)
+- house, circle-dot, square-mouse-pointer, book-open, timer, user-round, gem, volume-2, chevron-down, search, check, x
+  (.tga) : Lucide icons, ISC licence (LICENSE-LUCIDE.txt)
+- SwitchTrack.tga, SwitchThumb.tga : from Necrosis Reforged, GPL-2.0-or-later
+
+The Lua code (Kit.lua, Window.lua, Page_*.lua, Pages.lua) was written for Necrosis and is released under the
+same GPL v2 licence as the rest of the addon.
