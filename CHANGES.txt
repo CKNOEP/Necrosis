@@ -2,6 +2,18 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.12.9 (2026-12-25)
+================================================================================
+BUG FIXES
+-------------------
+- Fixed: the Banish button of the Buffs menu cast the French spell name "Bannir", so it
+  only set the focus on other game languages. It now uses the spell name of your game
+  language (reported by urgarth)
+- Fixed (Forever): the Shadow Trance and Backlash procs are now recognised from their
+  spell, whatever the addon language (forced English)
+- Fixed (Forever): the creature type check no longer depends on GetLocale(), which is
+  replaced when English is forced
+
 VERSION 8.12.8 (2026-12-25)
 ================================================================================
 BUG FIXES (Forever)
