@@ -390,7 +390,7 @@ local function ShowAntiFearWarning()
 		-- The creature type can be a secret value (tainted code can't compare it): then skip this check
 		local creatureType = UnitCreatureType("target")
 		if not (issecretvalue and issecretvalue(creatureType))
-		and not UnitIsPlayer("target") and ( creatureType == Necrosis.Unit.Undead or creatureType == "Mechanical" ) then
+		and not UnitIsPlayer("target") and ( Necrosis.IsTargetType(creatureType, "Undead") or creatureType == "Mechanical" ) then
 			Actif = 2 -- Immun
 		end
 		-- We'll start to parse the target buffs, as his class doesn't give him natural permanent immunity
@@ -1854,7 +1854,7 @@ function Necrosis:OnEvent(event,...)
 		local targetType = UnitCreatureType("target")
 		if IsSecret(targetType) then targetType = nil end -- unreadable: treated as "no alert"
 		
-			if targetType == Necrosis.Unit.Demon  then 	-- Button Alerte Demon	
+			if Necrosis.IsTargetType(targetType, "Demon")  then 	-- Button Alerte Demon	
 			Necrosis.SetAlertShown(NecrosisCreatureAlertButton_demon, knowsEnslave)		
 			--NecrosisCreatureAlertButton_demon:EnableMouse(true)
 			
@@ -1862,7 +1862,7 @@ function Necrosis:OnEvent(event,...)
 			--NecrosisCreatureAlertButton_elemental:EnableMouse(true)
 			NecrosisCreatureAlertButton_elemental:SetMovable(true)
 			
-			elseif targetType == Necrosis.Unit.Elemental then-- Button Alerte Elemental
+			elseif Necrosis.IsTargetType(targetType, "Elemental") then-- Button Alerte Elemental
 			Necrosis.SetAlertShown(NecrosisCreatureAlertButton_elemental, knowsBanish)
 			--NecrosisCreatureAlertButton_elemental:EnableMouse(true)
 			Necrosis.SetAlertShown(NecrosisCreatureAlertButton_demon, false)
@@ -4228,6 +4228,53 @@ local function ApplyMouse(btn)
 	if btn and not InCombatLockdown() then
 		btn:EnableMouse(btn:GetAlpha() > 0)
 	end
+end
+
+-- Accent/case-insensitive creature type comparison (Elementaire / Elémentaire / Élémentaire) || Comparaison sans accents ni casse
+local ACCENTS = {["é"]="e",["è"]="e",["ê"]="e",["ë"]="e",["É"]="e",["È"]="e",["Ê"]="e",["à"]="a",["â"]="a",["ä"]="a",["ô"]="o",["ö"]="o",["î"]="i",["ï"]="i",["û"]="u",["ü"]="u",["ù"]="u",["ç"]="c",["ñ"]="n",["ó"]="o",["á"]="a",["í"]="i",["ú"]="u",["Ö"]="o",["Ü"]="u",["Ä"]="a"}
+local function NormType(t)
+	if type(t) ~= "string" then return nil end
+	return (t:gsub("[\195][\128-\191]", ACCENTS):lower())
+end
+function Necrosis.SameCreatureType(a, b)
+	local na, nb = NormType(a), NormType(b)
+	return na ~= nil and na == nb
+end
+
+-- Creature types as the CLIENT returns them (UnitCreatureType follows the game language, not the addon language,
+-- which can be forced to English) || Types de creature dans la langue du client (independante de la langue forcee de l'addon)
+local CLIENT_TYPES = {
+	enUS = {Demon="Demon", Elemental="Elemental", Undead="Undead"},
+	frFR = {Demon="Démon", Elemental="Élémentaire", Undead="Mort-vivant"},
+	deDE = {Demon="Dämon", Elemental="Elementar", Undead="Untoter"},
+	esES = {Demon="Demonio", Elemental="Elemental", Undead="No-muerto"},
+	esMX = {Demon="Demonio", Elemental="Elemental", Undead="No-muerto"},
+	itIT = {Demon="Demone", Elemental="Elementale", Undead="Non Morto"},
+	ptBR = {Demon="Demônio", Elemental="Elemental", Undead="Morto-vivo"},
+	ruRU = {Demon="Демон", Elemental="Элементаль", Undead="Нежить"},
+	koKR = {Demon="악마", Elemental="정령", Undead="언데드"},
+	zhCN = {Demon="恶魔", Elemental="元素生物", Undead="亡灵"},
+	zhTW = {Demon="惡魔", Elemental="元素生物", Undead="不死族"},
+}
+function Necrosis.IsTargetType(targetType, key)
+	if Necrosis.SameCreatureType(targetType, Necrosis.Unit and Necrosis.Unit[key]) then return true end
+	local set = CLIENT_TYPES[GetLocale()] or CLIENT_TYPES.enUS
+	return Necrosis.SameCreatureType(targetType, set[key])
+end
+
+-- /necalert : diagnostic of the Banish/Enslave alert buttons || diagnostic des boutons d'alerte
+SLASH_NECALERT1 = "/necalert"
+SlashCmdList["NECALERT"] = function()
+	local t = UnitCreatureType("target")
+	if IsSecret(t) then t = "<secret>" end
+	local d, e = AlertButtons()
+	print("|cffff8800Necrosis alert|r CreatureAlert=", tostring(NecrosisConfig.CreatureAlert),
+		"canAttack=", tostring(UnitCanAttack("player","target")), "type=", tostring(t),
+		"unit.Elemental=", tostring(Necrosis.Unit.Elemental),
+		"same=", tostring(Necrosis.IsTargetType(t, "Elemental")),
+		"knowsBanish=", tostring(Necrosis.IsSpellKnown("banish")),
+		"alpha=", e and e:GetAlpha() or "nil", "shown=", e and tostring(e:IsShown()) or "nil",
+		"mouse=", e and tostring(e:IsMouseEnabled()) or "nil")
 end
 
 function Necrosis.SetAlertShown(btn, shown)
