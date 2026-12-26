@@ -305,6 +305,15 @@ end
 SLASH_NECMODERN1 = "/necmodern"
 SlashCmdList["NECMODERN"] = function(msg)
 	msg = strlower(strtrim(msg or ""))
+	if msg == "choose" or msg == "reset" then
+		-- Forget the choice and ask again (also handy to test the first-use window)
+		NecrosisConfig.ModernUI = nil
+		if Necrosis.ModernFrame then Necrosis.ModernFrame:Hide() end
+		local classic = _G["NecrosisGeneralFrame"]
+		if classic then classic:Hide() end
+		Modern.ShowChooser()
+		return
+	end
 	if msg == "on" or msg == "off" then
 		NecrosisConfig.ModernUI = (msg == "on")
 		Necrosis:Msg("Necrosis: modern options " .. msg, "USER")
