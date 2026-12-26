@@ -2,6 +2,21 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.13.0 (2026-12-26)
+================================================================================
+NEW: MODERN OPTIONS WINDOW (Forever) - type /necmodern to try it
+-------------------
+- New "Mounts" page: drag a mount from your collection onto the 4 slots (left click, right
+  click, Ctrl+left, Ctrl+right), reset a slot, open the collection. No more detour through
+  the classic window
+- New "Proc alerts" page: Shadow Trance / Backlash and Banish / Enslave alerts, plus the
+  settings of the on-screen proc effects (opacity, size, distance, position, countdown,
+  glowing buttons) with a live preview. The sound of the effects stays on the Sounds page
+- New round Necrosis logo in the window header, and a taller window (780x620) to fit the
+  two new pages
+- /necmodern opens the new window; /necmodern on|off makes it the default for /necrosis
+  and the sphere. The classic window is unchanged
+
 VERSION 8.12.9 (2026-12-25)
 ================================================================================
 BUG FIXES
