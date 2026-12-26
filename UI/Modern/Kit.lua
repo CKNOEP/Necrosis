@@ -16,6 +16,15 @@ local addonName = ...
 local MEDIA = "Interface\\AddOns\\" .. (addonName or "Necrosis") .. "\\UI\\Modern\\"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local FONT, FONT_BOLD = MEDIA .. "Poppins-Regular.ttf", MEDIA .. "Poppins-SemiBold.ttf"
+-- Poppins is Latin only: Cyrillic / Korean / Chinese clients (spell names come from the client) would show empty boxes,
+-- so those locales use the game's own font || Poppins = latin seul : ces clients utilisent la police native du jeu
+do
+	local loc = GetLocale and GetLocale()
+	if loc == "ruRU" or loc == "koKR" or loc == "zhCN" or loc == "zhTW" then
+		FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+		FONT_BOLD = FONT
+	end
+end
 
 local Kit = {}
 Necrosis.ModernKit = Kit

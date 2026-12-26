@@ -2,6 +2,13 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.13.2 (2026-12-26)
+================================================================================
+FIX (Forever): CYRILLIC / KOREAN / CHINESE TEXT IN THE MODERN WINDOW
+-------------------
+- Spell and mount names showed as empty boxes on Russian clients (the bundled Poppins font is
+  Latin only). ruRU, koKR, zhCN and zhTW clients now use the game's own font in the modern window
+
 VERSION 8.13.1 (2026-12-26)
 ================================================================================
 NEW (Forever): CHOOSE YOUR OPTIONS WINDOW
