@@ -69,7 +69,7 @@ function Necrosis:OpenModernOptions(pageId)
 	frame = Kit.Surface(UIParent, "panel", "line")
 	Necrosis.ModernFrame = frame
 	_G["NecrosisModernFrame"] = frame
-	frame:SetSize(780, 540)
+	frame:SetSize(780, 620)
 	frame:SetPoint("CENTER")
 	frame:SetFrameStrata("DIALOG")
 	frame:SetMovable(true)
@@ -86,8 +86,13 @@ function Necrosis:OpenModernOptions(pageId)
 	side:SetPoint("TOPLEFT", 1, -1)
 	side:SetPoint("BOTTOMLEFT", 1, 1)
 	side:SetWidth(214)
+	-- Round logo (128x128 TGA, transparent corners) || Logo rond
+	local emblem = side:CreateTexture(nil, "ARTWORK")
+	emblem:SetTexture(MEDIA .. "Logo.tga")
+	emblem:SetSize(64, 64) -- texture is 128: exact 2:1, no shimmering
+	emblem:SetPoint("TOPLEFT", 12, -8)
 	local logo = Kit.Text(side, 20, "Necrosis", Kit.text, true)
-	logo:SetPoint("TOPLEFT", 18, -18)
+	logo:SetPoint("TOPLEFT", emblem, "TOPRIGHT", 8, -14)
 	local sub = Kit.Text(side, 12, "Forever", Kit.muted)
 	sub:SetPoint("TOPLEFT", logo, "BOTTOMLEFT", 0, -2)
 	local version = Kit.Text(side, 11, "v" .. tostring(Necrosis.Data and Necrosis.Data.Version or "?"), Kit.muted)
@@ -146,7 +151,7 @@ function Necrosis:OpenModernOptions(pageId)
 		local def = Modern.pages[id]
 		local b = CreateFrame("Button", nil, side)
 		b:SetSize(194, 36)
-		b:SetPoint("TOPLEFT", 10, -78 - (i - 1) * 40)
+		b:SetPoint("TOPLEFT", 10, -84 - (i - 1) * 40)
 		b.id = id
 		b.selected = b:CreateTexture(nil, "BACKGROUND")
 		b.selected:SetAllPoints()

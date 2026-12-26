@@ -104,6 +104,8 @@ UI\Modern\Page_Timers.lua
 UI\Modern\Page_Queue.lua
 UI\Modern\Page_Reminder.lua
 UI\Modern\Page_Sounds.lua
+UI\Modern\Page_Mounts.lua
+UI\Modern\Page_Overlay.lua
 UI\Modern\Page_Interface.lua
 UI\Modern\Pages.lua
 XML\AboutPanel.lua
@@ -112,7 +114,7 @@ XML\XML_retail.lua
 ThreatMeter.lua
 Reminder-Forever.lua
 Presence-Forever.lua
-Noel-Forever.lua
+# Noel-Forever.lua (disabled for now)
 Grimoire-Forever.lua
 Sounds-Forever.lua
 
