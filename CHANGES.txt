@@ -2,6 +2,18 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.13.1 (2026-12-26)
+================================================================================
+NEW (Forever): CHOOSE YOUR OPTIONS WINDOW
+-------------------
+- The first time you open the options (/necrosis or a click on the sphere), a small window
+  asks whether you want the Classic or the Modern window. Players who already picked one
+  with /necmodern on|off keep their choice
+- Change it at any time: "Options window" list on the Appearance page (modern window),
+  "Modern interface" button at the top of the classic window, or /necmodern on|off
+- /necmodern choose forgets the choice and shows the question again
+- The Appearance page no longer has the "Open classic page" button
+
 VERSION 8.13.0 (2026-12-26)
 ================================================================================
 NEW: MODERN OPTIONS WINDOW (Forever) - type /necmodern to try it
