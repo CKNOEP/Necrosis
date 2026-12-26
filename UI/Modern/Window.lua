@@ -199,13 +199,106 @@ end
 ------------------------------------------------------------------------------------------------------
 -- ENTRY POINTS || Points d'entrée
 ------------------------------------------------------------------------------------------------------
--- "/necrosis" and the sphere call Necrosis:OpenConfigPanel(): redirect it when the new window is the default
+-- Which window "/necrosis" and the sphere open: NecrosisConfig.ModernUI = true (modern) / false (classic) /
+-- nil (not chosen yet: a small window asks) || Fenêtre ouverte par /necrosis et la sphère ; nil = on demande
 Modern.classicOpen = Necrosis.OpenConfigPanel
 Necrosis.OpenClassicConfigPanel = Necrosis.OpenConfigPanel
-function Necrosis:OpenConfigPanel(...)
-	if NecrosisConfig and NecrosisConfig.ModernUI then
-		return Necrosis:OpenModernOptions()
+
+-- Button of the classic window to go to the modern one (created with the classic window)
+local function AddSwitchToModern()
+	local classic = _G["NecrosisGeneralFrame"]
+	if not classic or classic.necrosisModernSwitch then return end
+	local b = CreateFrame("Button", nil, classic, "UIPanelButtonTemplate")
+	classic.necrosisModernSwitch = b
+	b:SetSize(140, 22)
+	b:SetPoint("TOPRIGHT", classic, "TOPRIGHT", -62, -26)
+	b:SetText(T("MODERN_SWITCH_TO_MODERN", "Modern interface"))
+	b:SetScript("OnClick", function() Modern.SetUI(true) end)
+end
+local classicCreate = Modern.classicOpen
+Modern.classicOpen = function(...)
+	local r = classicCreate(...)
+	AddSwitchToModern()
+	return r
+end
+
+-- Remembers the choice and shows the matching window || Mémorise le choix et ouvre la fenêtre correspondante
+function Modern.SetUI(modern)
+	NecrosisConfig.ModernUI = modern and true or false
+	if modern then
+		local classic = _G["NecrosisGeneralFrame"]
+		if classic then classic:Hide() end
+		local window = Necrosis.ModernFrame
+		if not (window and window:IsShown()) then Necrosis:OpenModernOptions() end
+	else
+		Modern.OpenClassic()
 	end
+end
+
+-- First-use window: classic or modern? || Fenêtre de choix au premier usage
+local chooser
+function Modern.ShowChooser()
+	if chooser then
+		chooser:SetShown(not chooser:IsShown())
+		return
+	end
+	chooser = Kit.Surface(UIParent, "panel", "line")
+	_G["NecrosisUIChooser"] = chooser
+	chooser:SetSize(560, 360)
+	chooser:SetPoint("CENTER")
+	chooser:SetFrameStrata("FULLSCREEN_DIALOG")
+	chooser:EnableMouse(true)
+	chooser:SetMovable(true)
+	chooser:RegisterForDrag("LeftButton")
+	chooser:SetScript("OnDragStart", chooser.StartMoving)
+	chooser:SetScript("OnDragStop", chooser.StopMovingOrSizing)
+	tinsert(UISpecialFrames, "NecrosisUIChooser")
+
+	local logo = chooser:CreateTexture(nil, "ARTWORK")
+	logo:SetTexture(MEDIA .. "Logo.tga")
+	logo:SetSize(72, 72)
+	logo:SetPoint("TOP", 0, -16)
+	local title = Kit.Text(chooser, 20, T("MODERN_CHOOSE_TITLE", "Choose your options window"), Kit.text, true)
+	title:SetPoint("TOP", logo, "BOTTOM", 0, -8)
+	local sub = Kit.Text(chooser, 13, T("MODERN_CHOOSE_SUB", "You can change this whenever you want."), Kit.muted)
+	sub:SetPoint("TOP", title, "BOTTOM", 0, -4)
+
+	local function Card(x, heading, text, button, modern)
+		local card = Kit.Surface(chooser, "card", "line")
+		card:SetSize(240, 150)
+		card:SetPoint("TOPLEFT", x, -150)
+		local h = Kit.Text(card, 16, heading, Kit.text, true)
+		h:SetPoint("TOPLEFT", 14, -14)
+		local d = Kit.Text(card, 12, text, Kit.muted)
+		d:SetPoint("TOPLEFT", 14, -40)
+		d:SetWidth(212)
+		d:SetWordWrap(true)
+		local btn = Kit.Button(card, 212, button, function()
+			chooser:Hide()
+			Modern.SetUI(modern)
+		end)
+		btn:SetPoint("BOTTOM", 0, 14)
+	end
+	Card(26, T("MODERN_CHOOSE_CLASSIC", "Classic"),
+		T("MODERN_CHOOSE_CLASSIC_TEXT", "The window you know: tabs on the side of the original Necrosis panel."),
+		T("MODERN_CHOOSE_CLASSIC_BUTTON", "Use the classic window"), false)
+	Card(294, T("MODERN_CHOOSE_MODERN", "Modern"),
+		T("MODERN_CHOOSE_MODERN_TEXT", "Sidebar, switches and sliders, clearer pages, mounts and proc alerts included."),
+		T("MODERN_CHOOSE_MODERN_BUTTON", "Use the modern window"), true)
+
+	local note = Kit.Text(chooser, 12, T("MODERN_CHOOSE_NOTE",
+		"Later: Appearance page (modern), the button at the top of the classic window, or /necmodern on|off."), Kit.muted)
+	note:SetPoint("BOTTOM", 0, 16)
+	note:SetWidth(500)
+	note:SetJustifyH("CENTER")
+	note:SetWordWrap(true)
+	chooser:Show()
+end
+
+function Necrosis:OpenConfigPanel(...)
+	local ui = NecrosisConfig and NecrosisConfig.ModernUI
+	if NecrosisConfig and ui == nil then return Modern.ShowChooser() end
+	if ui then return Necrosis:OpenModernOptions() end
 	return Modern.classicOpen(self, ...)
 end
 

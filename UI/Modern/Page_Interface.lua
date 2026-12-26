@@ -12,9 +12,14 @@ Modern.Build.look = function(page)
 	local T = Modern.T
 
 	page:Section(T("MODERN_SECTION_WINDOW", "Options window"))
-	page:Check(T("MODERN_DEFAULT", "Use this window for /necrosis and the sphere"), "ModernUI", {
-		default = false,
-		hint = T("MODERN_DEFAULT_HINT", "Turn off to go back to the classic window. /necmodern always opens this one."),
+	-- Which window /necrosis and the sphere open; changing it switches windows at once
+	page:Choice(T("MODERN_UI_CHOICE", "Options window"), nil, {
+		{ "classic", T("MODERN_CHOOSE_CLASSIC", "Classic") },
+		{ "modern", T("MODERN_CHOOSE_MODERN", "Modern") },
+	}, {
+		get = function() return NecrosisConfig.ModernUI and "modern" or "classic" end,
+		set = function(v) Modern.SetUI(v == "modern") end,
+		hint = T("MODERN_UI_CHOICE_HINT", "Used by /necrosis and by a click on the sphere. /necmodern always opens this window."),
 	})
 	page:Choice(T("MODERN_THEME", "Window colour"), "ModernTheme", {
 		{ "violet", T("MODERN_THEME_VIOLET", "Violet") },
@@ -24,6 +29,4 @@ Modern.Build.look = function(page)
 		default = "violet",
 		after = function() Kit.ApplyTheme() end,
 	})
-	page:Action(T("MODERN_CLASSIC_LABEL", "Classic settings"), T("MODERN_CLASSIC_BUTTON", "Open classic page"),
-		function() Modern.OpenClassic() end)
 end
