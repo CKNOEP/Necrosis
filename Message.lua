@@ -32,6 +32,12 @@ function Necrosis:Msg(msg, type)
 			if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then
 				return
 			end
+			-- Default: say it out loud (/s). Option "MsgGroup" switches back to the group channels.
+			-- The client only lets addons speak in SAY inside instances, so nothing is sent outdoors.
+			if not NecrosisConfig.MsgGroup then
+				if inInstance then SendChatMessage(msg, "SAY") end
+				return
+			end
 			-- Instance groups first: RAID and PARTY do not reach them (PR #29)
 			if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
 				SendChatMessage(msg, "INSTANCE_CHAT")

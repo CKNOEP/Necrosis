@@ -2,6 +2,16 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.13.4 (2026-12-27)
+================================================================================
+CHANGE (Forever): RANDOM MESSAGES NOW USE SAY (/s) BY DEFAULT
+-------------------
+- The random messages (summons, soulstone, demons, mounts) are now said out loud (/s) instead
+  of being sent to the party / raid / instance channel
+- The game only lets addons use Say inside instances: outdoors, nothing is sent any more
+- To get the old behaviour back: Messages page (modern window), tick "Send the messages to
+  the group channel (party / raid / instance) instead of say"
+
 VERSION 8.13.3 (2026-12-27)
 ================================================================================
 NEW (Forever): REMOVE THE SANTA COSTUME

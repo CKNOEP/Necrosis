@@ -28,6 +28,11 @@ Modern.Build.messages = function(page)
 
 	page:Section(T("SPEECH_API", "Speech API"))
 	page:Check(M["Activer les messages aleatoires de TP et de Rez"], "ChatMsg")
+	page:Check(T("MSG_GROUP", "Send the messages to the group channel (party / raid / instance) instead of say"), "MsgGroup", {
+		indent = 1,
+		enabled = talking,
+		hint = T("MSG_GROUP_HINT", "Unticked, messages are said out loud (/s), which the game allows inside instances only."),
+	})
 	page:Check(M["Activate_random_summons_messages"], "PlayerSummons", { indent = 1, enabled = talking })
 	page:Check(M["Utiliser des messages courts"], "PlayerSummonsSM", {
 		indent = 2,
