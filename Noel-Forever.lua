@@ -15,6 +15,7 @@ local FADE_SPEED = 4         -- alpha units per second
 local overlay
 
 local function IsChristmasSeason()
+	if NecrosisConfig and NecrosisConfig.NoSanta then return false end
 	return date("*t").month == 12
 end
 
@@ -55,9 +56,22 @@ local function Update()
 	end
 end
 
+Necrosis.UpdateSanta = Update
+
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:SetScript("OnEvent", function()
 	Update()
 	if not f.ticker then f.ticker = C_Timer.NewTicker(2, Update) end
 end)
+
+-- /necsanta : turn the costume off (or back on). Saved per character.
+SLASH_NECSANTA1 = "/necsanta"
+SlashCmdList["NECSANTA"] = function()
+	NecrosisConfig = NecrosisConfig or {}
+	NecrosisConfig.NoSanta = not NecrosisConfig.NoSanta
+	Update()
+	print("|cffB96AD9Necrosis|r: " .. (NecrosisConfig.NoSanta
+		and "Santa costume off (/necsanta to bring it back)."
+		or "Santa costume on (/necsanta to remove it)."))
+end

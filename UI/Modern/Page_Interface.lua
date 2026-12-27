@@ -29,4 +29,15 @@ Modern.Build.look = function(page)
 		default = "violet",
 		after = function() Kit.ApplyTheme() end,
 	})
+
+	-- Seasonal costume (December only); /necsanta does the same
+	page:Section(T("MODERN_SECTION_SEASON", "Seasonal"))
+	page:Check(T("MODERN_SANTA", "Santa costume on the sphere (December)"), nil, {
+		get = function() return not NecrosisConfig.NoSanta end,
+		set = function(on)
+			NecrosisConfig.NoSanta = not on or nil
+			if Necrosis.UpdateSanta then Necrosis.UpdateSanta() end
+		end,
+		hint = T("MODERN_SANTA_HINT", "Only shown in December. Same as /necsanta."),
+	})
 end

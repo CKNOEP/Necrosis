@@ -2,6 +2,14 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.13.3 (2026-12-27)
+================================================================================
+NEW (Forever): REMOVE THE SANTA COSTUME
+-------------------
+- The Santa hat and beard on the sphere (December only) can now be turned off:
+  "Seasonal" section of the Appearance page (modern window), or type /necsanta
+  (type it again to bring the costume back). Saved per character
+
 VERSION 8.13.2 (2026-12-26)
 ================================================================================
 FIX (Forever): CYRILLIC / KOREAN / CHINESE TEXT IN THE MODERN WINDOW
