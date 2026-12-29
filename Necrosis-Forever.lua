@@ -1863,7 +1863,10 @@ function Necrosis:OnEvent(event,...)
 		local knowsBanish = Necrosis.IsSpellKnown("banish")
 		--print(usable,nomana,Necrosis.Unit.Demon,Necrosis.Unit.Elemental)
 		local targetType = UnitCreatureType("target")
-		if IsSecret(targetType) then targetType = nil end -- unreadable: treated as "no alert"
+		if IsSecret(targetType) then
+			-- Unreadable (instances): deduce the type from which spells accept the target || Illisible (instance) : on deduit le type des sorts qui acceptent la cible
+			targetType = Necrosis.GuessTargetType("target", knowsEnslave, knowsBanish)
+		end
 		
 			if Necrosis.IsTargetType(targetType, "Demon")  then 	-- Button Alerte Demon	
 			Necrosis.SetAlertShown(NecrosisCreatureAlertButton_demon, knowsEnslave)		
@@ -4276,6 +4279,27 @@ function Necrosis.IsTargetType(targetType, key)
 	return false
 end
 
+-- Creature type is a secret value in instances: guess it from spell target validity.
+-- A targeted spell reports nil range when the target is not a valid one (Enslave = demons only, Banish = demons + elementals).
+-- Returns a localized type string (matching Necrosis.Unit) or nil.
+function Necrosis.GuessTargetType(unit, knowsEnslave, knowsBanish)
+	local function valid(usage)
+		local name = Necrosis.GetSpellName(usage)
+		if not name then return false end
+		local ok, r
+		if C_Spell and C_Spell.IsSpellInRange then
+			ok, r = pcall(C_Spell.IsSpellInRange, name, unit)
+		elseif IsSpellInRange then
+			ok, r = pcall(IsSpellInRange, name, unit)
+		end
+		if not ok or r == nil or IsSecret(r) then return false end
+		return true
+	end
+	if knowsEnslave and valid("enslave") then return Necrosis.Unit and Necrosis.Unit.Demon end
+	if knowsBanish and valid("banish") then return Necrosis.Unit and Necrosis.Unit.Elemental end
+	return nil
+end
+
 -- /necalert : diagnostic of the Banish/Enslave alert buttons || diagnostic des boutons d'alerte
 SLASH_NECALERT1 = "/necalert"
 SlashCmdList["NECALERT"] = function()
@@ -4287,6 +4311,7 @@ SlashCmdList["NECALERT"] = function()
 		"unit.Elemental=", tostring(Necrosis.Unit.Elemental),
 		"same=", tostring(Necrosis.IsTargetType(t, "Elemental")),
 		"knowsBanish=", tostring(Necrosis.IsSpellKnown("banish")),
+			"guess=", tostring(Necrosis.GuessTargetType("target", Necrosis.IsSpellKnown("enslave"), Necrosis.IsSpellKnown("banish"))),
 		"alpha=", e and e:GetAlpha() or "nil", "shown=", e and tostring(e:IsShown()) or "nil",
 		"mouse=", e and tostring(e:IsMouseEnabled()) or "nil")
 end

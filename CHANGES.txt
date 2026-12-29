@@ -2,6 +2,16 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.13.5 (2026-12-29)
+================================================================================
+FIX (Forever): BANISH / ENSLAVE BUTTONS NOW APPEAR INSIDE INSTANCES
+-------------------
+- In instances the game hides the target's creature type from addons, so the Banish
+  (elemental) and Enslave (demon) alert buttons never showed up
+- The type is now deduced from which spells accept the target (Enslave = demon,
+  Banish = elemental)
+- /necalert now also prints the deduced type (guess=)
+
 VERSION 8.13.4 (2026-12-27)
 ================================================================================
 CHANGE (Forever): RANDOM MESSAGES NOW USE SAY (/s) BY DEFAULT
