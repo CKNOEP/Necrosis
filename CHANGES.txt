@@ -2,6 +2,14 @@
 NECROSIS CHANGELOG
 ================================================================================
 
+VERSION 8.13.6 (2026-12-29)
+================================================================================
+CHANGE (Forever): SHARD LIMIT UP TO 36
+-------------------
+- The new Forever bag holds 36 shards: the limit of the Destroy Shards button
+  (mouse wheel) can now be set up to 36 instead of 32
+- The default limit stays at 32
+
 VERSION 8.13.5 (2026-12-29)
 ================================================================================
 FIX (Forever): BANISH / ENSLAVE BUTTONS NOW APPEAR INSIDE INSTANCES

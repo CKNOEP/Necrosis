@@ -672,7 +672,7 @@ Necrosis.Warlock_Buttons = {
 					}, --
 	-- Destroy Shards button (ported from the Anniversary version, issue #46): addons may not delete items
 	-- automatically any more, so the player does it with a click: right = destroy the shards above the limit,
-	-- left = move the shards to the chosen bag, mouse wheel = change the limit (1..32).
+	-- left = move the shards to the chosen bag, mouse wheel = change the limit (1..36, the Forever bag holds 36).
 	-- Bouton de destruction des fragments (version Anniversary) : clic droit = détruit l'excédent, clic gauche = range
 	-- dans le sac choisi, molette = règle la limite.
 	destroy_shards = {f = "NecrosisDestroyShardsButton", tip = "DestroyShards", anchor = "ANCHOR_RIGHT",
@@ -691,7 +691,7 @@ Necrosis.Warlock_Buttons = {
 								end
 							end)
 						elseif arg1 == 1 then
-							if limit < 32 then
+							if limit < 36 then
 								NecrosisConfig.DestroyCount = limit + 1
 								Necrosis:BuildButtonTooltip(self)
 								Necrosis:BagExplore()
